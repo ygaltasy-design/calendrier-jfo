@@ -10,19 +10,6 @@ service cloud.firestore {
         && request.auth.token.email == 'ygaltasy@gmail.com';
     }
 
-    // Invitations nominatives conservées dans Firestore, jamais dans le code public.
-    // Ajouter Pax et Laetitia AVANT de publier les règles renforcées.
-    function jfoInvitationPath() {
-      return /databases/$(database)/documents/jfo_calendar/v1/invitations/$(request.auth.token.email);
-    }
-    function jfoParticipant() {
-      return jfoChef() || (jfoSignedIn()
-        && request.auth.token.email_verified == true
-        && exists(jfoInvitationPath())
-        && get(jfoInvitationPath()).data.active == true
-        && get(jfoInvitationPath()).data.role == 'participant');
-    }
-
     // Conserve les autorisations actuelles pour les autres collections.
     // La racine jfo_calendar est EXCLUE de cette règle générale.
     match /{rootCollection}/{document=**} {
@@ -32,22 +19,20 @@ service cloud.firestore {
     match /jfo_calendar/{calendarId} {
       allow read, write: if false;
 
-      // Le Chef de Programme gère les invitations dans une collection privée.
-      // Le participant ne peut lire que sa propre invitation Google.
-      match /invitations/{email} {
-        allow get: if calendarId == 'v1' && (jfoChef() ||
-          (jfoSignedIn() && request.auth.token.email_verified == true
-            && request.auth.token.email == email));
-        allow list: if calendarId == 'v1' && jfoChef();
-        allow create, update: if calendarId == 'v1' && jfoChef()
-          && request.resource.data.keys().hasOnly(['email','displayName','role','active','at'])
-          && request.resource.data.email == email
-          && request.resource.data.displayName is string
-          && request.resource.data.displayName.size() <= 100
-          && request.resource.data.role == 'participant'
-          && request.resource.data.active is bool
-          && request.resource.data.at is number;
-        allow delete: if false; // révocation : active=false
+      // Responsabilités supplémentaires : visibles publiquement, créées par le Chef seulement.
+      // Les six responsabilités contractuelles de base restent définies dans l'interface.
+      match /responsibilities/{responsibilityId} {
+        allow read: if calendarId == 'v1';
+        allow create: if calendarId == 'v1' && jfoChef()
+          && request.resource.data.keys().hasOnly(['name','description','createdAt','createdByUid'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 90
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 300
+          && request.resource.data.createdAt is number
+          && request.resource.data.createdByUid == request.auth.uid;
+        allow update, delete: if false;
       }
 
       match /plan/{taskId} {
@@ -56,7 +41,7 @@ service cloud.firestore {
       }
       match /progress/{taskId} {
         allow read: if calendarId == 'v1';
-        allow create, update: if calendarId == 'v1' && jfoParticipant()
+        allow create, update: if calendarId == 'v1' && jfoSignedIn()
           && request.resource.data.byId == request.auth.uid
           && request.resource.data.keys().hasOnly(['status','note','byId','at'])
           && request.resource.data.status in ['todo','doing','done','blocked']
@@ -64,21 +49,22 @@ service cloud.firestore {
         allow delete: if calendarId == 'v1' && jfoChef();
       }
       match /requests/{requestId} {
-        allow read: if calendarId == 'v1' && jfoParticipant();
-        allow create: if calendarId == 'v1' && jfoParticipant()
+        allow read: if calendarId == 'v1' && jfoSignedIn();
+        allow create: if calendarId == 'v1' && jfoSignedIn()
           && request.resource.data.byId == request.auth.uid
-          && request.resource.data.keys().hasOnly(['who','title','why','needBy','hours','byId','at'])
+          && request.resource.data.keys().hasOnly(['who','title','mission','why','needBy','hours','byId','at'])
           && request.resource.data.who is string
-          && request.resource.data.title is string;
+          && request.resource.data.title is string
+          && (!('mission' in request.resource.data) || (request.resource.data.mission is string && request.resource.data.mission.size() <= 128));
         allow update, delete: if calendarId == 'v1' && jfoChef();
       }
       match /decisions/{requestId} {
-        allow read: if calendarId == 'v1' && jfoParticipant();
+        allow read: if calendarId == 'v1' && jfoSignedIn();
         allow create, update, delete: if calendarId == 'v1' && jfoChef();
       }
       match /log/{logId} {
-        allow read: if calendarId == 'v1' && jfoParticipant();
-        allow create: if calendarId == 'v1' && jfoParticipant()
+        allow read: if calendarId == 'v1' && jfoSignedIn();
+        allow create: if calendarId == 'v1' && jfoSignedIn()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.keys().hasOnly(['at','uid','text'])
           && request.resource.data.text is string;
