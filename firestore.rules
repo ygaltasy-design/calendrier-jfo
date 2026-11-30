@@ -19,22 +19,6 @@ service cloud.firestore {
     match /jfo_calendar/{calendarId} {
       allow read, write: if false;
 
-      // Responsabilités supplémentaires : visibles publiquement, créées par le Chef seulement.
-      // Les six responsabilités contractuelles de base restent définies dans l'interface.
-      match /responsibilities/{responsibilityId} {
-        allow read: if calendarId == 'v1';
-        allow create: if calendarId == 'v1' && jfoChef()
-          && request.resource.data.keys().hasOnly(['name','description','createdAt','createdByUid'])
-          && request.resource.data.name is string
-          && request.resource.data.name.size() > 0
-          && request.resource.data.name.size() <= 90
-          && request.resource.data.description is string
-          && request.resource.data.description.size() <= 300
-          && request.resource.data.createdAt is number
-          && request.resource.data.createdByUid == request.auth.uid;
-        allow update, delete: if false;
-      }
-
       match /plan/{taskId} {
         allow read: if calendarId == 'v1';
         allow create, update, delete: if calendarId == 'v1' && jfoChef();
@@ -52,10 +36,9 @@ service cloud.firestore {
         allow read: if calendarId == 'v1' && jfoSignedIn();
         allow create: if calendarId == 'v1' && jfoSignedIn()
           && request.resource.data.byId == request.auth.uid
-          && request.resource.data.keys().hasOnly(['who','title','mission','why','needBy','hours','byId','at'])
+          && request.resource.data.keys().hasOnly(['who','title','why','needBy','hours','byId','at'])
           && request.resource.data.who is string
-          && request.resource.data.title is string
-          && (!('mission' in request.resource.data) || (request.resource.data.mission is string && request.resource.data.mission.size() <= 128));
+          && request.resource.data.title is string;
         allow update, delete: if calendarId == 'v1' && jfoChef();
       }
       match /decisions/{requestId} {
