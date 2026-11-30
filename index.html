@@ -139,7 +139,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
     </div>
   </div>
 
-  <div class="responsibility-bar panel" aria-label="Filtrer les responsabilités"><div class="field"><label for="responsibilityFilter">Calendrier par responsabilité</label><select id="responsibilityFilter" aria-label="Choisir un calendrier"><option value="all">Toutes les responsabilités · Vue générale</option></select></div><span id="responsibilityCount" class="muted small"></span><button type="button" class="btn" id="addResponsibility" hidden>Nouvelle responsabilité</button></div>
+  <div class="responsibility-bar panel" aria-label="Filtrer les responsabilités"><div class="field"><label for="responsibilityFilter">Calendrier par rôle</label><select id="responsibilityFilter" aria-label="Choisir un calendrier"><option value="all">Tous les rôles · Vue générale</option></select></div><span id="responsibilityCount" class="muted small"></span><button type="button" class="btn" id="addResponsibility" hidden>Ajouter un rôle</button><button type="button" class="btn" id="addMission" hidden>Ajouter une mission</button></div>
 
   <div id="loadNote" class="note" hidden>Connexion aux données partagées plus lente que d'habitude. Ce que vous voyez peut ne pas être à jour.</div>
   <div id="errBox" class="err" hidden></div>
@@ -176,7 +176,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <div class="list">
           <div class="field"><label for="rqWho">Demandeur</label><input id="rqWho" required maxlength="80" placeholder="Nom de la personne qui demande"></div>
           <div class="field"><label for="rqTitle">Ce qui est demandé</label><input id="rqTitle" required maxlength="140"></div>
-           <div class="field"><label for="rqMission">Responsabilité concernée</label><select id="rqMission" required></select></div>
+           <div class="field"><label for="rqRole">Rôle concerné</label><select id="rqRole" required></select></div>
           <div class="field"><label for="rqWhy">Pourquoi et pour quoi faire</label><textarea id="rqWhy" maxlength="600"></textarea></div>
           <div class="grid2">
             <div class="field"><label for="rqDate">Date souhaitée</label><input id="rqDate" type="date"></div>
@@ -206,7 +206,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
       <div class="grid2">
         <div class="field"><label for="tkStart">Début</label><input id="tkStart" type="date" required></div>
         <div class="field"><label for="tkEnd">Fin</label><input id="tkEnd" type="date" required></div>
-        <div class="field"><label for="tkMission">Responsabilité</label><select id="tkMission"></select></div>
+        <div class="field"><label for="tkMission">Mission du contrat</label><select id="tkMission"></select></div>
         <div class="field"><label for="tkPhase">Phase</label><select id="tkPhase"></select></div>
         <div class="field"><label for="tkOwner">Responsable</label><select id="tkOwner"></select></div>
       </div>
@@ -222,13 +222,26 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
 
 <dialog id="dlgResponsibility">
   <form method="dialog" id="responsibilityForm">
-    <h2 style="margin-bottom:12px">Nouvelle responsabilité</h2>
+    <h2 style="margin-bottom:12px">Ajouter un rôle</h2>
     <div class="list">
-      <div class="field"><label for="responsibilityName">Nom de la responsabilité</label><input id="responsibilityName" maxlength="90" required placeholder="Ex. Suivi des prestataires"></div>
+      <div class="field"><label for="responsibilityName">Intitulé du rôle</label><input id="responsibilityName" maxlength="90" required placeholder="Ex. Responsable de maintenance"></div>
       <div class="field"><label for="responsibilityDescription">Description (facultative)</label><textarea id="responsibilityDescription" maxlength="300"></textarea></div>
-      <p class="muted small">Ce calendrier sera visible par tous. Le Chef de Programme gère les responsabilités.</p>
-      <div class="row"><button type="button" class="btn" id="responsibilityCancel">Annuler</button><button type="submit" class="btn pri" id="responsibilitySave">Créer la responsabilité</button></div>
+      <p class="muted small">Les calendriers sont filtrés par rôle. Seul le Chef de Programme peut ajouter de nouveaux rôles.</p>
+      <div class="row"><button type="button" class="btn" id="responsibilityCancel">Annuler</button><button type="submit" class="btn pri" id="responsibilitySave">Créer le rôle</button></div>
       <div class="err" id="responsibilityErr" hidden></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgMission">
+  <form method="dialog" id="missionForm">
+    <h2 style="margin-bottom:12px">Ajouter une mission</h2>
+    <div class="list">
+      <div class="field"><label for="missionName">Nom de la mission</label><input id="missionName" maxlength="90" required placeholder="Ex. Coordination technique"></div>
+      <div class="field"><label for="missionDescription">Description (facultative)</label><textarea id="missionDescription" maxlength="300"></textarea></div>
+      <p class="muted small">La mission sera disponible dans les formulaires de tâches et de décisions. Elle ne modifie pas les rôles.</p>
+      <div class="row"><button type="button" class="btn" id="missionCancel">Annuler</button><button type="submit" class="btn pri" id="missionSave">Créer la mission</button></div>
+      <div class="err" id="missionErr" hidden></div>
     </div>
   </form>
 </dialog>
@@ -247,7 +260,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <div class="field" style="grid-column:1/-1"><label for="dcTitle">Intitulé de la tâche</label><input id="dcTitle" maxlength="160"></div>
         <div class="field"><label for="dcStart">Début</label><input id="dcStart" type="date"></div>
         <div class="field"><label for="dcEnd">Fin</label><input id="dcEnd" type="date"></div>
-        <div class="field"><label for="dcMission">Responsabilité</label><select id="dcMission"></select></div>
+        <div class="field"><label for="dcMission">Mission du contrat</label><select id="dcMission"></select></div>
         <div class="field"><label for="dcOwner">Responsable</label><select id="dcOwner"></select></div>
       </div>
       <div id="decDefer" class="field" hidden><label for="dcNewDate">Nouvelle date de réexamen</label><input id="dcNewDate" type="date"></div>
@@ -270,12 +283,13 @@ var auth=firebase.auth(),firestore=firebase.firestore();
 var ROOT="jfo_calendar/v1/";
 var database={collection:function(name){return firestore.collection(ROOT+name)},doc:function(path){return firestore.doc(ROOT+path)}};
 var OWNER_EMAIL="ygaltasy@gmail.com";
-var responsibilityRecords=[],responsibilityFilter="all";
+var responsibilityRecords=[],missionRecords=[],responsibilityFilter="all";
 var START="2026-10-20",END="2027-01-19";
 var MISSIONS={1:"Orienter l'équipe",2:"Appliquer les orientations",3:"Faire appliquer les standards",4:"Standards IFC et secteur",5:"Processus comptable",6:"Suivi et évaluation"};
 var PHASES={0:"Rythme continu",1:"Phase 1 · Prise en main (20 oct. – 16 nov.)",2:"Phase 2 · Conception (17 nov. – 14 déc.)",3:"Phase 3 · Application et adoption (15 déc. – 4 janv.)",4:"Phase 4 · Bilan (5 – 19 janv.)"};
 var STATUS={todo:"À faire",doing:"En cours",done:"Fait",blocked:"Bloqué"};
-var OWNERS={JFO:"JFO",CP:"Chef de Programme",BOTH:"JFO et Chef"};
+var OWNERS={JFO:"JFO",CP:"Chef de Programme",AO:"Admin Officer",HOP:"HOP"};
+var LEGACY_OWNERS={BOTH:"JFO et Chef de Programme"};
 var RSTAT={pending:"En attente",accepted:"Acceptée",deferred:"Reportée",declined:"Refusée"};
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -297,11 +311,17 @@ var plan=[],progress={},requests=[],decisions={},logs=[],names={};
 var sel=null,weekSel=curW,detailKey="",decReq=null,decChoice="accepted",editId=null;
 
 function stOf(id){return (progress[id]&&progress[id].status)||"todo"}
-function responsibilityNames(){var labels=Object.assign({},MISSIONS);responsibilityRecords.forEach(function(r){if(r.name)labels[r.id]=r.name});return labels}
-function responsibilityName(id){return responsibilityNames()[String(id)]||"Responsabilité non définie"}
-function requestResponsibility(r){var m=String(r.why||"").match(/^\[RESP=([A-Za-z0-9_-]+)\]\s*/);return r.mission||(m?m[1]:null)}
-function requestDescription(r){return String(r.why||"").replace(/^\[RESP=[A-Za-z0-9_-]+\]\s*/,"")}
-function matchesResponsibility(item){return responsibilityFilter==="all"||String(item.mission||requestResponsibility(item))===responsibilityFilter}
+function roleNames(){var labels=Object.assign({},OWNERS);responsibilityRecords.forEach(function(r){if(r.name)labels[r.id]=r.name});return labels}
+function roleName(id){return roleNames()[String(id)]||LEGACY_OWNERS[id]||String(id||"Non attribué")}
+function missionNames(){var labels=Object.assign({},MISSIONS);missionRecords.forEach(function(r){if(r.name)labels[r.id]=r.name});return labels}
+function missionName(id){return missionNames()[String(id)]||"Mission non définie"}
+function requestRole(r){var m=String(r.why||"").match(/^\[ROLE=([A-Za-z0-9_-]+)\]\s*/);return r.owner||(m?m[1]:null)}
+function requestDescription(r){return String(r.why||"").replace(/^\[(?:ROLE|RESP)=[A-Za-z0-9_-]+\]\s*/,"")}
+function matchesResponsibility(item){
+  if(responsibilityFilter==="all")return true;
+  var owner=String(item.owner||requestRole(item)||"");
+  return owner===responsibilityFilter||(owner==="BOTH"&&(responsibilityFilter==="JFO"||responsibilityFilter==="CP"));
+}
 function filteredPlan(){return sortedPlan().filter(matchesResponsibility)}
 function filteredRequests(){return requests.filter(matchesResponsibility)}
 function sortedPlan(){return plan.slice().sort(function(a,b){return (a.phase-b.phase)||(a.start<b.start?-1:a.start>b.start?1:0)||((a.order||0)-(b.order||0))||(a.title<b.title?-1:1)})}
@@ -309,14 +329,15 @@ function isLate(t){return TODAY>t.end&&stOf(t.id)!=="done"&&TODAY>=START}
 function nameOf(id){if(!id)return "Quelqu'un";if(id===me.id)return me.name||"Vous";return names[id]||"Quelqu'un"}
 
 function fill(sel2,map,val){var h="";Object.keys(map).forEach(function(k){h+='<option value="'+esc(k)+'">'+esc(map[k])+'</option>'});$(sel2).innerHTML=h;if(val!=null)$(sel2).value=String(val)}
-fill("tkPhase",PHASES,2);fill("tkOwner",OWNERS,"JFO");fill("dcOwner",OWNERS,"JFO");
+fill("tkPhase",PHASES,2);
 function refreshResponsibilityControls(){
-  var labels=responsibilityNames();
-  ["tkMission","dcMission","rqMission"].forEach(function(id){var old=$(id).value;fill(id,labels,old&&labels[old]?old:"5")});
+  var roles=roleNames(),missions=missionNames();
+  ["tkOwner","dcOwner","rqRole"].forEach(function(id){var old=$(id).value;fill(id,roles,old&&roles[old]?old:"JFO")});
+  ["tkMission","dcMission"].forEach(function(id){var old=$(id).value;fill(id,missions,old&&missions[old]?old:"5")});
   var picker=$("responsibilityFilter");
-  picker.innerHTML='<option value="all">Toutes les responsabilités · Vue générale</option>';
-  Object.keys(labels).forEach(function(k){picker.innerHTML+='<option value="'+esc(k)+'">'+esc(labels[k])+'</option>'});
-  if(responsibilityFilter!=="all"&&!labels[responsibilityFilter])responsibilityFilter="all";
+  picker.innerHTML='<option value="all">Tous les rôles · Vue générale</option>';
+  Object.keys(roles).forEach(function(k){picker.innerHTML+='<option value="'+esc(k)+'">'+esc(roles[k])+'</option>'});
+  if(responsibilityFilter!=="all"&&!roles[responsibilityFilter])responsibilityFilter="all";
   picker.value=responsibilityFilter;
 }
 refreshResponsibilityControls();
@@ -351,7 +372,7 @@ function ganttHTML(){
     var a=Math.max(0,wk(t.start)),b=Math.min(NW-1,wk(t.end));if(b<a)b=a;
     var st=stOf(t.id),late=isLate(t);
     h+='<div class="g-row'+(sel===t.id?" sel":"")+'">';
-    h+='<button class="g-lab" data-sel="'+esc(t.id)+'"><span class="t">'+esc(t.title)+'</span><span class="s">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(responsibilityName(t.mission))+'</span></button>';
+    h+='<button class="g-lab" data-sel="'+esc(t.id)+'"><span class="t">'+esc(t.title)+'</span><span class="s">'+esc(roleName(t.owner))+' · '+esc(missionName(t.mission))+'</span></button>';
     for(var i=0;i<NW;i++){h+='<div class="g-cell'+(i===curW?" now":"")+'" style="grid-column:'+(i+2)+'"></div>'}
     h+='<button class="g-bar '+st+(late?" late":"")+(t.source==="demande"?" dem":"")+'" data-sel="'+esc(t.id)+'" style="grid-column:'+(a+2)+' / '+(b+3)+'" title="'+esc(t.title+" · "+fmt(t.start)+" → "+fmt(t.end)+" · "+STATUS[st]+(late?" · en retard":""))+'">'+esc(fmt(t.start)+" → "+fmt(t.end))+'</button>';
     h+='</div>';
@@ -360,14 +381,14 @@ function ganttHTML(){
 }
 function renderGantt(){$("gantt").innerHTML=ganttHTML()}
 
-function detailData(){var t=plan.filter(function(x){return x.id===sel})[0];return t?JSON.stringify([t,progress[sel]||null,canWrite,isChef,names,responsibilityFilter,responsibilityNames()]):""}
+function detailData(){var t=plan.filter(function(x){return x.id===sel})[0];return t?JSON.stringify([t,progress[sel]||null,canWrite,isChef,names,responsibilityFilter,roleNames()]):""}
 function renderDetailIfChanged(){var k=detailData();if(k!==detailKey){detailKey=k;renderDetail()}}
 function renderDetail(){
   var el=$("detail"),t=plan.filter(function(x){return x.id===sel})[0];
   if(!t){el.innerHTML='<div class="muted">Choisissez une tâche pour voir son détail, changer son état ou ajouter une note.</div>';return}
   var p=progress[t.id]||{},st=p.status||"todo",late=isLate(t);
   var h='<div class="row"><h2>'+esc(t.title)+'</h2><span>'+'<span class="pill '+st+'">'+esc(STATUS[st])+'</span> '+(late?'<span class="pill late">En retard</span> ':'')+(t.source==="demande"?'<span class="pill dem">Issue d\'une demande</span>':'')+'</span></div>';
-  h+='<dl class="kv"><dt>Dates</dt><dd>'+esc(fmt(t.start))+' → '+esc(fmt(t.end))+'</dd><dt>Responsable</dt><dd>'+esc(OWNERS[t.owner]||t.owner)+'</dd><dt>Responsabilité</dt><dd>'+esc(responsibilityName(t.mission))+'</dd>'+(t.deliverable?'<dt>Livrable</dt><dd>'+esc(t.deliverable)+'</dd>':'')+'</dl>';
+  h+='<dl class="kv"><dt>Dates</dt><dd>'+esc(fmt(t.start))+' → '+esc(fmt(t.end))+'</dd><dt>Responsable</dt><dd>'+esc(roleName(t.owner))+'</dd><dt>Mission du contrat</dt><dd>'+esc(missionName(t.mission))+'</dd>'+(t.deliverable?'<dt>Livrable</dt><dd>'+esc(t.deliverable)+'</dd>':'')+'</dl>';
   h+='<div class="seg" id="stSeg" role="group" aria-label="État">';
   Object.keys(STATUS).forEach(function(k){h+='<button type="button" data-st="'+k+'" aria-pressed="'+(k===st)+'"'+(canWrite?'':' disabled')+'>'+esc(STATUS[k])+'</button>'});
   h+='</div><div class="field" style="margin-top:10px"><label for="dNote">Note (ce qui a été fait, ce qui bloque)</label><textarea id="dNote" maxlength="800"'+(canWrite?'':' disabled')+'>'+esc(p.note||"")+'</textarea></div>';
@@ -385,7 +406,7 @@ function weekHTML(){
   items.forEach(function(t){
     var st=stOf(t.id),due=t.end>=s&&t.end<=e;
     h+='<div class="card'+(isLate(t)?" late":"")+'"><div class="row"><b>'+esc(t.title)+'</b><span><span class="pill '+st+'">'+esc(STATUS[st])+'</span>'+(due?' <span class="pill dem">Échéance '+esc(fmt(t.end))+'</span>':'')+'</span></div>';
-    h+='<div class="muted small">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(responsibilityName(t.mission))+' · '+esc(fmt(t.start))+' → '+esc(fmt(t.end))+(t.deliverable?' · Livrable : '+esc(t.deliverable):'')+'</div>';
+    h+='<div class="muted small">'+esc(roleName(t.owner))+' · '+esc(missionName(t.mission))+' · '+esc(fmt(t.start))+' → '+esc(fmt(t.end))+(t.deliverable?' · Livrable : '+esc(t.deliverable):'')+'</div>';
     if(progress[t.id]&&progress[t.id].note)h+='<div class="small">'+esc(progress[t.id].note)+'</div>';
     h+='<div class="seg">';Object.keys(STATUS).forEach(function(k){h+='<button type="button" data-quick="'+esc(t.id)+'" data-st="'+k+'" aria-pressed="'+(k===st)+'"'+(canWrite?'':' disabled')+'>'+esc(STATUS[k])+'</button>'});
     h+='<button type="button" data-open="'+esc(t.id)+'">Détail</button></div></div>';
@@ -403,7 +424,7 @@ function renderReq(){
     var d=decisions[r.id],stt=d?d.status:"pending";
     var h='<div class="card"><div class="row"><b>'+esc(r.title)+'</b><span class="pill '+(stt==="accepted"?"done":stt==="declined"?"blocked":stt==="deferred"?"dem":"doing")+'">'+esc(RSTAT[stt])+'</span></div>';
     h+='<div class="muted small">De '+esc(r.who)+' · reçue le '+esc(fmtLong(r.at))+(r.needBy?' · souhaitée pour le '+esc(fmt(r.needBy)):'')+(r.hours?' · '+esc(r.hours)+' h estimées':'')+'</div>';
-    h+='<div class="muted small">Responsabilité : '+esc(requestResponsibility(r)?responsibilityName(requestResponsibility(r)):"Non classée")+'</div>';
+    h+='<div class="muted small">Rôle : '+esc(requestRole(r)?roleName(requestRole(r)):"Non attribué")+'</div>';
     if(requestDescription(r))h+='<div>'+esc(requestDescription(r))+'</div>';
     if(d){h+='<div class="note"><b>Décision de '+esc(nameOf(d.byId))+'</b>'+(d.note?' : '+esc(d.note):'')+(d.newDate?' · réexamen le '+esc(fmt(d.newDate)):'')+'</div>'}
     if(isChef)h+='<div><button class="btn'+(d?'':' pri')+'" data-decide="'+esc(r.id)+'">'+(d?'Revoir la décision':'Décider')+'</button></div>';
@@ -433,7 +454,10 @@ function openTask(id){
   $("taskDlgTitle").textContent=t?"Modifier la tâche":"Ajouter une tâche";
   var s0=TODAY<START?START:(TODAY>END?END:TODAY);
   $("tkTitle").value=t?t.title:"";$("tkStart").value=t?t.start:s0;$("tkEnd").value=t?t.end:iso(addDays(pd(s0),6));
-  $("tkMission").value=String(t?t.mission:(responsibilityFilter!=="all"?responsibilityFilter:5));$("tkPhase").value=String(t?t.phase:phaseOf(s0));$("tkOwner").value=t?t.owner:"JFO";$("tkDeliv").value=t?(t.deliverable||""):"";
+  $("tkMission").value=String(t?t.mission:5);$("tkPhase").value=String(t?t.phase:phaseOf(s0));if(t&&t.owner==="BOTH"){
+     var oldOpt=document.createElement("option");oldOpt.value="BOTH";oldOpt.textContent=LEGACY_OWNERS.BOTH+" (tâche existante)";$("tkOwner").appendChild(oldOpt);
+   }
+   $("tkOwner").value=t?t.owner:(responsibilityFilter==="all"?"JFO":responsibilityFilter);$("tkDeliv").value=t?(t.deliverable||""):"";
   $("tkDelete").hidden=!t;$("tkDelete").textContent="Supprimer";$("tkDelete").dataset.arm="";$("tkErr").hidden=true;
   $("dlgTask").showModal();
 }
@@ -458,17 +482,17 @@ function deleteTask(){
 function submitRequest(ev){
   ev.preventDefault();if(!db||!canWrite)return;
   var who=$("rqWho").value.trim(),title=$("rqTitle").value.trim();if(!who||!title)return;
-  var r={who:who,title:title,why:("[RESP="+$("rqMission").value+"] "+$("rqWhy").value.trim()).slice(0,600),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
+  var r={who:who,title:title,why:("[ROLE="+$("rqRole").value+"] "+$("rqWhy").value.trim()).slice(0,600),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
   $("rqSend").disabled=true;
-  mark(db.collection("requests").add(r)).then(function(){$("rqForm").reset();$("rqMission").value=responsibilityFilter==="all"?"5":responsibilityFilter;$("rqMsg").textContent="Demande envoyée. Elle attend la décision du Chef de Programme.";return addLog("a soumis la demande « "+title+" » (de "+who+")")}).catch(function(){}).then(function(){$("rqSend").disabled=false});
+  mark(db.collection("requests").add(r)).then(function(){$("rqForm").reset();$("rqRole").value=responsibilityFilter==="all"?"5":responsibilityFilter;$("rqMsg").textContent="Demande envoyée. Elle attend la décision du Chef de Programme.";return addLog("a soumis la demande « "+title+" » (de "+who+")")}).catch(function(){}).then(function(){$("rqSend").disabled=false});
 }
 function openDecide(id){
   if(!isChef)return;
   var r=requests.filter(function(x){return x.id===id})[0];if(!r)return;decReq=r;
   var d=decisions[id];decChoice=d?d.status:"accepted";
-  $("decSummary").innerHTML='<b>'+esc(r.title)+'</b><br>De '+esc(r.who)+(r.why?' · '+esc(r.why):'');
+  $("decSummary").innerHTML='<b>'+esc(r.title)+'</b><br>De '+esc(r.who)+(requestDescription(r)?' · '+esc(requestDescription(r)):'');
   var s0=r.needBy&&r.needBy>=START?r.needBy:(TODAY<START?START:TODAY);
-  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value=String(requestResponsibility(r)||(responsibilityFilter!=="all"?responsibilityFilter:"5"));$("dcOwner").value="JFO";$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
+  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value="5";$("dcOwner").value=String(requestRole(r)||(responsibilityFilter!=="all"?responsibilityFilter:"JFO"));$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
   $("dcErr").hidden=true;syncDecide();$("dlgDecide").showModal();
 }
 function syncDecide(){
@@ -495,12 +519,28 @@ function saveDecision(ev){
 function saveResponsibility(ev){
   ev.preventDefault();if(!isChef)return;
   var name=$("responsibilityName").value.trim(),description=$("responsibilityDescription").value.trim(),err=$("responsibilityErr");err.hidden=true;
-  if(!name){err.textContent="Indiquez le nom de la responsabilité.";err.hidden=false;return}
-  if(Object.values(responsibilityNames()).some(function(x){return x.toLowerCase()===name.toLowerCase()})){err.textContent="Cette responsabilité existe déjà.";err.hidden=false;return}
+  if(!name){err.textContent="Indiquez le nom du rôle.";err.hidden=false;return}
+  if(Object.values(roleNames()).some(function(x){return x.toLowerCase()===name.toLowerCase()})){err.textContent="Ce rôle existe déjà.";err.hidden=false;return}
   $("responsibilitySave").disabled=true;
   mark(db.collection("plan").add({recordType:"responsibility",name:name,description:description,createdAt:Date.now(),createdByUid:me.id})).then(function(doc){
-    responsibilityRecords.push({id:doc.id,name:name,description:description});responsibilityFilter=doc.id;refreshResponsibilityControls();$("rqMission").value=doc.id;schedule();$("dlgResponsibility").close();$("responsibilityForm").reset();return addLog("a créé la responsabilité « "+name+" »");
-  }).catch(function(){err.textContent="La création a échoué. Vérifiez les autorisations Firestore.";err.hidden=false}).then(function(){$("responsibilitySave").disabled=false});
+    responsibilityRecords.push({id:doc.id,name:name,description:description});responsibilityFilter=doc.id;refreshResponsibilityControls();$("rqRole").value=doc.id;schedule();$("dlgResponsibility").close();$("responsibilityForm").reset();return addLog("a créé le rôle « "+name+" »");
+  }).catch(function(){err.textContent="La création a échoué. Vérifiez les droits du compte propriétaire.";err.hidden=false}).then(function(){$("responsibilitySave").disabled=false});
+}
+
+function saveMission(ev){
+  ev.preventDefault();if(!isChef)return;
+  var name=$("missionName").value.trim(),description=$("missionDescription").value.trim(),err=$("missionErr");err.hidden=true;
+  if(!name){err.textContent="Indiquez le nom de la mission.";err.hidden=false;return}
+  if(Object.values(missionNames()).some(function(x){return x.toLowerCase()===name.toLowerCase()})){
+    err.textContent="Cette mission existe déjà.";err.hidden=false;return;
+  }
+  $("missionSave").disabled=true;
+  mark(db.collection("plan").add({recordType:"mission",name:name,description:description,createdAt:Date.now(),createdByUid:me.id})).then(function(doc){
+    missionRecords.push({id:doc.id,name:name,description:description});
+    refreshResponsibilityControls();$("tkMission").value=doc.id;$("dcMission").value=doc.id;
+    $("dlgMission").close();$("missionForm").reset();return addLog("a ajouté la mission « "+name+" »");
+  }).catch(function(){err.textContent="La création a échoué. Vérifiez les droits du compte propriétaire.";err.hidden=false})
+    .then(function(){$("missionSave").disabled=false});
 }
 
 /* ---------- interactions ---------- */
@@ -525,10 +565,13 @@ $("detail").addEventListener("click",function(ev){
   }
 });
 $("addTask").addEventListener("click",function(){openTask("new")});
-$("responsibilityFilter").addEventListener("change",function(){responsibilityFilter=this.value;if(sel&&!plan.some(function(t){return t.id===sel&&matchesResponsibility(t)}))sel=null;detailKey="";if(responsibilityFilter!=="all")$("rqMission").value=responsibilityFilter;schedule()});
+$("responsibilityFilter").addEventListener("change",function(){responsibilityFilter=this.value;if(sel&&!plan.some(function(t){return t.id===sel&&matchesResponsibility(t)}))sel=null;detailKey="";if(responsibilityFilter!=="all")$("rqRole").value=responsibilityFilter;schedule()});
 $("addResponsibility").addEventListener("click",function(){if(!isChef)return;$("responsibilityErr").hidden=true;$("dlgResponsibility").showModal()});
 $("responsibilityCancel").addEventListener("click",function(){$("dlgResponsibility").close()});
 $("responsibilityForm").addEventListener("submit",saveResponsibility);
+$("addMission").addEventListener("click",function(){if(!isChef)return;$("missionErr").hidden=true;$("dlgMission").showModal()});
+$("missionCancel").addEventListener("click",function(){$("dlgMission").close()});
+$("missionForm").addEventListener("submit",saveMission);
 $("taskForm").addEventListener("submit",saveTask);$("tkCancel").addEventListener("click",function(){$("dlgTask").close()});$("tkDelete").addEventListener("click",deleteTask);
 $("decForm").addEventListener("submit",saveDecision);$("dcCancel").addEventListener("click",function(){$("dlgDecide").close()});
 $("decChoice").addEventListener("click",function(ev){var b=ev.target.closest("button[data-d]");if(!b)return;decChoice=b.dataset.d;syncDecide()});
@@ -559,7 +602,8 @@ function start(){
   db.collection("plan").onSnapshot(function(s){
     var docs=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});
     responsibilityRecords=docs.filter(function(x){return x.recordType==="responsibility"});
-    plan=docs.filter(function(x){return x.recordType!=="responsibility"});
+    missionRecords=docs.filter(function(x){return x.recordType==="mission"});
+    plan=docs.filter(function(x){return x.recordType!=="responsibility"&&x.recordType!=="mission"});
     refreshResponsibilityControls();ok();schedule();
   },showErr);
   db.collection("progress").onSnapshot(function(s){progress={};s.docs.forEach(function(d){progress[d.id]=d.data()});ok();loadNames();schedule()},showErr);
@@ -575,7 +619,7 @@ auth.onAuthStateChanged(function(account){
   $("roleChip").textContent=isChef?"Chef de Programme":canWrite?"Participant connecté":"Lecture publique";
   $("roleChip").className="chip"+(isChef?" role":"");
   $("loginBtn").hidden=!!account;$("logoutBtn").hidden=!account;
-  $("addTask").hidden=!isChef;$("addResponsibility").hidden=!isChef;
+  $("addTask").hidden=!isChef;$("addResponsibility").hidden=!isChef;$("addMission").hidden=!isChef;
   $("rqSend").disabled=!canWrite;
   $("rqMsg").textContent=canWrite?"":"Connectez-vous avec Google pour faire une demande.";
   if(canWrite&&!isChef&&!$("rqWho").value)$("rqWho").value=account.displayName||"";
