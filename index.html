@@ -299,7 +299,9 @@ var sel=null,weekSel=curW,detailKey="",decReq=null,decChoice="accepted",editId=n
 function stOf(id){return (progress[id]&&progress[id].status)||"todo"}
 function responsibilityNames(){var labels=Object.assign({},MISSIONS);responsibilityRecords.forEach(function(r){if(r.name)labels[r.id]=r.name});return labels}
 function responsibilityName(id){return responsibilityNames()[String(id)]||"Responsabilité non définie"}
-function matchesResponsibility(item){return responsibilityFilter==="all"||String(item.mission)===responsibilityFilter}
+function requestResponsibility(r){var m=String(r.why||"").match(/^\[RESP=([A-Za-z0-9_-]+)\]\s*/);return r.mission||(m?m[1]:null)}
+function requestDescription(r){return String(r.why||"").replace(/^\[RESP=[A-Za-z0-9_-]+\]\s*/,"")}
+function matchesResponsibility(item){return responsibilityFilter==="all"||String(item.mission||requestResponsibility(item))===responsibilityFilter}
 function filteredPlan(){return sortedPlan().filter(matchesResponsibility)}
 function filteredRequests(){return requests.filter(matchesResponsibility)}
 function sortedPlan(){return plan.slice().sort(function(a,b){return (a.phase-b.phase)||(a.start<b.start?-1:a.start>b.start?1:0)||((a.order||0)-(b.order||0))||(a.title<b.title?-1:1)})}
@@ -401,8 +403,8 @@ function renderReq(){
     var d=decisions[r.id],stt=d?d.status:"pending";
     var h='<div class="card"><div class="row"><b>'+esc(r.title)+'</b><span class="pill '+(stt==="accepted"?"done":stt==="declined"?"blocked":stt==="deferred"?"dem":"doing")+'">'+esc(RSTAT[stt])+'</span></div>';
     h+='<div class="muted small">De '+esc(r.who)+' · reçue le '+esc(fmtLong(r.at))+(r.needBy?' · souhaitée pour le '+esc(fmt(r.needBy)):'')+(r.hours?' · '+esc(r.hours)+' h estimées':'')+'</div>';
-    h+='<div class="muted small">Responsabilité : '+esc(responsibilityName(r.mission||5))+'</div>';
-    if(r.why)h+='<div>'+esc(r.why)+'</div>';
+    h+='<div class="muted small">Responsabilité : '+esc(requestResponsibility(r)?responsibilityName(requestResponsibility(r)):"Non classée")+'</div>';
+    if(requestDescription(r))h+='<div>'+esc(requestDescription(r))+'</div>';
     if(d){h+='<div class="note"><b>Décision de '+esc(nameOf(d.byId))+'</b>'+(d.note?' : '+esc(d.note):'')+(d.newDate?' · réexamen le '+esc(fmt(d.newDate)):'')+'</div>'}
     if(isChef)h+='<div><button class="btn'+(d?'':' pri')+'" data-decide="'+esc(r.id)+'">'+(d?'Revoir la décision':'Décider')+'</button></div>';
     return h+'</div>';
@@ -456,7 +458,7 @@ function deleteTask(){
 function submitRequest(ev){
   ev.preventDefault();if(!db||!canWrite)return;
   var who=$("rqWho").value.trim(),title=$("rqTitle").value.trim();if(!who||!title)return;
-  var r={who:who,title:title,mission:$("rqMission").value,why:$("rqWhy").value.trim(),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
+  var r={who:who,title:title,why:("[RESP="+$("rqMission").value+"] "+$("rqWhy").value.trim()).slice(0,600),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
   $("rqSend").disabled=true;
   mark(db.collection("requests").add(r)).then(function(){$("rqForm").reset();$("rqMission").value=responsibilityFilter==="all"?"5":responsibilityFilter;$("rqMsg").textContent="Demande envoyée. Elle attend la décision du Chef de Programme.";return addLog("a soumis la demande « "+title+" » (de "+who+")")}).catch(function(){}).then(function(){$("rqSend").disabled=false});
 }
@@ -466,7 +468,7 @@ function openDecide(id){
   var d=decisions[id];decChoice=d?d.status:"accepted";
   $("decSummary").innerHTML='<b>'+esc(r.title)+'</b><br>De '+esc(r.who)+(r.why?' · '+esc(r.why):'');
   var s0=r.needBy&&r.needBy>=START?r.needBy:(TODAY<START?START:TODAY);
-  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value=String(r.mission||(responsibilityFilter!=="all"?responsibilityFilter:"5"));$("dcOwner").value="JFO";$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
+  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value=String(requestResponsibility(r)||(responsibilityFilter!=="all"?responsibilityFilter:"5"));$("dcOwner").value="JFO";$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
   $("dcErr").hidden=true;syncDecide();$("dlgDecide").showModal();
 }
 function syncDecide(){
@@ -496,8 +498,8 @@ function saveResponsibility(ev){
   if(!name){err.textContent="Indiquez le nom de la responsabilité.";err.hidden=false;return}
   if(Object.values(responsibilityNames()).some(function(x){return x.toLowerCase()===name.toLowerCase()})){err.textContent="Cette responsabilité existe déjà.";err.hidden=false;return}
   $("responsibilitySave").disabled=true;
-  mark(db.collection("responsibilities").add({name:name,description:description,createdAt:Date.now(),createdByUid:me.id})).then(function(doc){
-    responsibilityFilter=doc.id;refreshResponsibilityControls();schedule();$("dlgResponsibility").close();$("responsibilityForm").reset();return addLog("a créé la responsabilité « "+name+" »");
+  mark(db.collection("plan").add({recordType:"responsibility",name:name,description:description,createdAt:Date.now(),createdByUid:me.id})).then(function(doc){
+    responsibilityRecords.push({id:doc.id,name:name,description:description});responsibilityFilter=doc.id;refreshResponsibilityControls();$("rqMission").value=doc.id;schedule();$("dlgResponsibility").close();$("responsibilityForm").reset();return addLog("a créé la responsabilité « "+name+" »");
   }).catch(function(){err.textContent="La création a échoué. Vérifiez les autorisations Firestore.";err.hidden=false}).then(function(){$("responsibilitySave").disabled=false});
 }
 
@@ -554,8 +556,12 @@ function start(){
   var timer=setTimeout(function(){$("loadNote").hidden=false},10000),got=0;
   function first(){if(!got){got=1;clearTimeout(timer);$("loadNote").hidden=true}}
   function ok(s){first()}
-  db.collection("responsibilities").onSnapshot(function(s){responsibilityRecords=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});refreshResponsibilityControls();schedule()},showErr);
-  db.collection("plan").onSnapshot(function(s){plan=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});ok();schedule()},showErr);
+  db.collection("plan").onSnapshot(function(s){
+    var docs=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});
+    responsibilityRecords=docs.filter(function(x){return x.recordType==="responsibility"});
+    plan=docs.filter(function(x){return x.recordType!=="responsibility"});
+    refreshResponsibilityControls();ok();schedule();
+  },showErr);
   db.collection("progress").onSnapshot(function(s){progress={};s.docs.forEach(function(d){progress[d.id]=d.data()});ok();loadNames();schedule()},showErr);
 }
 renderAll();
