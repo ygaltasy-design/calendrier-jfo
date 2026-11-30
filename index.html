@@ -36,6 +36,11 @@ h3{font-size:14px}
 .chip.role{background:var(--accent);color:var(--accent-ink)}
 .rule{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--accent);padding:10px 14px;border-radius:4px}
 .rule b{font-family:var(--font-head)}
+.responsibility-bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:12px 16px}
+.responsibility-bar .field{flex:1 1 280px}
+.responsibility-bar .field label{font-size:13px}
+.responsibility-bar select{max-width:560px}
+.responsibility-bar #responsibilityCount{white-space:nowrap;padding-bottom:8px}
 .stats{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
 .meter{flex:1 1 220px;min-width:160px;height:8px;background:var(--soft);border-radius:4px;overflow:hidden;display:flex}
 .meter i{display:block;height:100%}
@@ -114,7 +119,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
   <header class="top">
     <div>
       <h1>Calendrier de travail JFO</h1>
-      <p>Calendrier de travail de l’équipe administrative avec le Chef de Programme. Une demande ne devient une tâche qu’après décision du Chef.</p>
+      <p>Calendrier public organisé par responsabilités. Les demandes de l’équipe sont planifiées après validation du Chef de Programme.</p>
     </div>
     <div class="who" id="who"><span class="chip" id="roleChip">Lecture publique</span><button class="btn" id="loginBtn" type="button">Se connecter avec Google</button><button class="btn" id="logoutBtn" type="button" hidden>Déconnexion</button></div>
   </header>
@@ -134,6 +139,8 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
     </div>
   </div>
 
+  <div class="responsibility-bar panel" aria-label="Filtrer les responsabilités"><div class="field"><label for="responsibilityFilter">Calendrier par responsabilité</label><select id="responsibilityFilter" aria-label="Choisir un calendrier"><option value="all">Toutes les responsabilités · Vue générale</option></select></div><span id="responsibilityCount" class="muted small"></span><button type="button" class="btn" id="addResponsibility" hidden>Nouvelle responsabilité</button></div>
+
   <div id="loadNote" class="note" hidden>Connexion aux données partagées plus lente que d'habitude. Ce que vous voyez peut ne pas être à jour.</div>
   <div id="errBox" class="err" hidden></div>
 
@@ -146,7 +153,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
 
   <section id="v-cal">
     <div class="row" style="margin-bottom:10px">
-      <h2>14 semaines, du 19 octobre au 24 janvier</h2>
+      <h2>Calendrier des tâches · octobre 2026 à janvier 2027</h2>
       <button class="btn pri" id="addTask" hidden>Ajouter une tâche</button>
     </div>
     <div class="gwrap"><div id="gantt"></div></div>
@@ -169,6 +176,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <div class="list">
           <div class="field"><label for="rqWho">Demandeur</label><input id="rqWho" required maxlength="80" placeholder="Nom de la personne qui demande"></div>
           <div class="field"><label for="rqTitle">Ce qui est demandé</label><input id="rqTitle" required maxlength="140"></div>
+           <div class="field"><label for="rqMission">Responsabilité concernée</label><select id="rqMission" required></select></div>
           <div class="field"><label for="rqWhy">Pourquoi et pour quoi faire</label><textarea id="rqWhy" maxlength="600"></textarea></div>
           <div class="grid2">
             <div class="field"><label for="rqDate">Date souhaitée</label><input id="rqDate" type="date"></div>
@@ -182,7 +190,6 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <div id="reqList" class="list"></div>
       </div>
     </div>
-  <section id="invitePanel" class="panel" hidden style="margin-top:14px"><h2>Accès des participants · Chef de Programme</h2><p class="muted">Invitez une personne par son adresse Google. Elle pourra suivre les tâches et soumettre des demandes, jamais prendre les décisions à votre place.</p><form id="inviteForm" class="row" style="display:flex;gap:8px;flex-wrap:wrap"><input id="inviteEmail" type="email" required placeholder="Adresse Gmail" aria-label="Adresse Google du participant" style="flex:1;min-width:220px"><input id="inviteName" maxlength="100" placeholder="Nom du participant" aria-label="Nom du participant" style="flex:1;min-width:180px"><button class="btn pri" type="submit">Autoriser</button></form><div id="inviteList" class="list" style="margin-top:12px"></div></section>
   </section>
 
   <section id="v-log" hidden>
@@ -199,7 +206,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
       <div class="grid2">
         <div class="field"><label for="tkStart">Début</label><input id="tkStart" type="date" required></div>
         <div class="field"><label for="tkEnd">Fin</label><input id="tkEnd" type="date" required></div>
-        <div class="field"><label for="tkMission">Mission du contrat</label><select id="tkMission"></select></div>
+        <div class="field"><label for="tkMission">Responsabilité</label><select id="tkMission"></select></div>
         <div class="field"><label for="tkPhase">Phase</label><select id="tkPhase"></select></div>
         <div class="field"><label for="tkOwner">Responsable</label><select id="tkOwner"></select></div>
       </div>
@@ -209,6 +216,19 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <span style="display:flex;gap:8px"><button type="button" class="btn" id="tkCancel">Annuler</button><button type="submit" class="btn pri">Enregistrer</button></span>
       </div>
       <div class="err" id="tkErr" hidden></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgResponsibility">
+  <form method="dialog" id="responsibilityForm">
+    <h2 style="margin-bottom:12px">Nouvelle responsabilité</h2>
+    <div class="list">
+      <div class="field"><label for="responsibilityName">Nom de la responsabilité</label><input id="responsibilityName" maxlength="90" required placeholder="Ex. Suivi des prestataires"></div>
+      <div class="field"><label for="responsibilityDescription">Description (facultative)</label><textarea id="responsibilityDescription" maxlength="300"></textarea></div>
+      <p class="muted small">Ce calendrier sera visible par tous. Le Chef de Programme gère les responsabilités.</p>
+      <div class="row"><button type="button" class="btn" id="responsibilityCancel">Annuler</button><button type="submit" class="btn pri" id="responsibilitySave">Créer la responsabilité</button></div>
+      <div class="err" id="responsibilityErr" hidden></div>
     </div>
   </form>
 </dialog>
@@ -227,7 +247,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
         <div class="field" style="grid-column:1/-1"><label for="dcTitle">Intitulé de la tâche</label><input id="dcTitle" maxlength="160"></div>
         <div class="field"><label for="dcStart">Début</label><input id="dcStart" type="date"></div>
         <div class="field"><label for="dcEnd">Fin</label><input id="dcEnd" type="date"></div>
-        <div class="field"><label for="dcMission">Mission du contrat</label><select id="dcMission"></select></div>
+        <div class="field"><label for="dcMission">Responsabilité</label><select id="dcMission"></select></div>
         <div class="field"><label for="dcOwner">Responsable</label><select id="dcOwner"></select></div>
       </div>
       <div id="decDefer" class="field" hidden><label for="dcNewDate">Nouvelle date de réexamen</label><input id="dcNewDate" type="date"></div>
@@ -250,7 +270,7 @@ var auth=firebase.auth(),firestore=firebase.firestore();
 var ROOT="jfo_calendar/v1/";
 var database={collection:function(name){return firestore.collection(ROOT+name)},doc:function(path){return firestore.doc(ROOT+path)}};
 var OWNER_EMAIL="ygaltasy@gmail.com";
-var inviteRecords=[],inviteListener=null,sessionVersion=0;
+var responsibilityRecords=[],responsibilityFilter="all";
 var START="2026-10-20",END="2027-01-19";
 var MISSIONS={1:"Orienter l'équipe",2:"Appliquer les orientations",3:"Faire appliquer les standards",4:"Standards IFC et secteur",5:"Processus comptable",6:"Suivi et évaluation"};
 var PHASES={0:"Rythme continu",1:"Phase 1 · Prise en main (20 oct. – 16 nov.)",2:"Phase 2 · Conception (17 nov. – 14 déc.)",3:"Phase 3 · Application et adoption (15 déc. – 4 janv.)",4:"Phase 4 · Bilan (5 – 19 janv.)"};
@@ -277,12 +297,27 @@ var plan=[],progress={},requests=[],decisions={},logs=[],names={};
 var sel=null,weekSel=curW,detailKey="",decReq=null,decChoice="accepted",editId=null;
 
 function stOf(id){return (progress[id]&&progress[id].status)||"todo"}
+function responsibilityNames(){var labels=Object.assign({},MISSIONS);responsibilityRecords.forEach(function(r){if(r.name)labels[r.id]=r.name});return labels}
+function responsibilityName(id){return responsibilityNames()[String(id)]||"Responsabilité non définie"}
+function matchesResponsibility(item){return responsibilityFilter==="all"||String(item.mission)===responsibilityFilter}
+function filteredPlan(){return sortedPlan().filter(matchesResponsibility)}
+function filteredRequests(){return requests.filter(matchesResponsibility)}
 function sortedPlan(){return plan.slice().sort(function(a,b){return (a.phase-b.phase)||(a.start<b.start?-1:a.start>b.start?1:0)||((a.order||0)-(b.order||0))||(a.title<b.title?-1:1)})}
 function isLate(t){return TODAY>t.end&&stOf(t.id)!=="done"&&TODAY>=START}
 function nameOf(id){if(!id)return "Quelqu'un";if(id===me.id)return me.name||"Vous";return names[id]||"Quelqu'un"}
 
 function fill(sel2,map,val){var h="";Object.keys(map).forEach(function(k){h+='<option value="'+esc(k)+'">'+esc(map[k])+'</option>'});$(sel2).innerHTML=h;if(val!=null)$(sel2).value=String(val)}
-fill("tkMission",MISSIONS,5);fill("tkPhase",PHASES,2);fill("tkOwner",OWNERS,"JFO");fill("dcMission",MISSIONS,5);fill("dcOwner",OWNERS,"JFO");
+fill("tkPhase",PHASES,2);fill("tkOwner",OWNERS,"JFO");fill("dcOwner",OWNERS,"JFO");
+function refreshResponsibilityControls(){
+  var labels=responsibilityNames();
+  ["tkMission","dcMission","rqMission"].forEach(function(id){var old=$(id).value;fill(id,labels,old&&labels[old]?old:"5")});
+  var picker=$("responsibilityFilter");
+  picker.innerHTML='<option value="all">Toutes les responsabilités · Vue générale</option>';
+  Object.keys(labels).forEach(function(k){picker.innerHTML+='<option value="'+esc(k)+'">'+esc(labels[k])+'</option>'});
+  if(responsibilityFilter!=="all"&&!labels[responsibilityFilter])responsibilityFilter="all";
+  picker.value=responsibilityFilter;
+}
+refreshResponsibilityControls();
 
 var raf=0;
 function schedule(){if(raf)return;raf=requestAnimationFrame(function(){raf=0;renderAll()})}
@@ -291,8 +326,9 @@ function showErr(e){var b=$("errBox");b.hidden=false;b.textContent="Les données
 function renderAll(){renderStats();renderGantt();renderDetailIfChanged();renderWeek();renderReq();renderLog()}
 
 function renderStats(){
-  var n=plan.length,c={todo:0,doing:0,done:0,blocked:0},late=0;
-  plan.forEach(function(t){c[stOf(t.id)]++;if(isLate(t))late++});
+  var visible=filteredPlan(),n=visible.length,c={todo:0,doing:0,done:0,blocked:0},late=0;
+  visible.forEach(function(t){c[stOf(t.id)]++;if(isLate(t))late++});
+  $("responsibilityCount").textContent=n+" tâche"+(n===1?"":"s")+" affichée"+(n===1?"":"s");
   var m=$("meter");
   m.innerHTML=n?'<i style="width:'+(c.done/n*100)+'%;background:var(--done)"></i><i style="width:'+(c.doing/n*100)+'%;background:var(--doing)"></i><i style="width:'+(c.blocked/n*100)+'%;background:var(--blocked)"></i>':"";
   var w=TODAY<START?"avant le début":TODAY>END?"période terminée":"semaine "+(curW+1)+" sur "+NW;
@@ -305,7 +341,7 @@ function ganttHTML(){
   var h='<div class="gantt" style="--nw:'+NW+'"><div class="g-row"><div class="g-head lab">Tâche</div>';
   for(var i=0;i<NW;i++){h+='<div class="g-head'+(i===curW&&TODAY>=START&&TODAY<=iso(addDays(W0,NW*7))?" now":"")+'">S'+(i+1)+'<small>'+esc(fmt(iso(addDays(W0,7*i))))+'</small></div>'}
   h+='</div>';
-  var list=sortedPlan();
+  var list=filteredPlan();
   if(!list.length)return h+'<div class="empty">Le calendrier est vide. '+(isChef?'Ajoutez la première tâche avec le bouton ci-dessus.':'Le Chef de Programme y placera les tâches.')+'</div></div>';
   var last=null;
   list.forEach(function(t){
@@ -313,7 +349,7 @@ function ganttHTML(){
     var a=Math.max(0,wk(t.start)),b=Math.min(NW-1,wk(t.end));if(b<a)b=a;
     var st=stOf(t.id),late=isLate(t);
     h+='<div class="g-row'+(sel===t.id?" sel":"")+'">';
-    h+='<button class="g-lab" data-sel="'+esc(t.id)+'"><span class="t">'+esc(t.title)+'</span><span class="s">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(MISSIONS[t.mission]||"")+'</span></button>';
+    h+='<button class="g-lab" data-sel="'+esc(t.id)+'"><span class="t">'+esc(t.title)+'</span><span class="s">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(responsibilityName(t.mission))+'</span></button>';
     for(var i=0;i<NW;i++){h+='<div class="g-cell'+(i===curW?" now":"")+'" style="grid-column:'+(i+2)+'"></div>'}
     h+='<button class="g-bar '+st+(late?" late":"")+(t.source==="demande"?" dem":"")+'" data-sel="'+esc(t.id)+'" style="grid-column:'+(a+2)+' / '+(b+3)+'" title="'+esc(t.title+" · "+fmt(t.start)+" → "+fmt(t.end)+" · "+STATUS[st]+(late?" · en retard":""))+'">'+esc(fmt(t.start)+" → "+fmt(t.end))+'</button>';
     h+='</div>';
@@ -322,14 +358,14 @@ function ganttHTML(){
 }
 function renderGantt(){$("gantt").innerHTML=ganttHTML()}
 
-function detailData(){var t=plan.filter(function(x){return x.id===sel})[0];return t?JSON.stringify([t,progress[sel]||null,canWrite,isChef,names]):""}
+function detailData(){var t=plan.filter(function(x){return x.id===sel})[0];return t?JSON.stringify([t,progress[sel]||null,canWrite,isChef,names,responsibilityFilter,responsibilityNames()]):""}
 function renderDetailIfChanged(){var k=detailData();if(k!==detailKey){detailKey=k;renderDetail()}}
 function renderDetail(){
   var el=$("detail"),t=plan.filter(function(x){return x.id===sel})[0];
   if(!t){el.innerHTML='<div class="muted">Choisissez une tâche pour voir son détail, changer son état ou ajouter une note.</div>';return}
   var p=progress[t.id]||{},st=p.status||"todo",late=isLate(t);
   var h='<div class="row"><h2>'+esc(t.title)+'</h2><span>'+'<span class="pill '+st+'">'+esc(STATUS[st])+'</span> '+(late?'<span class="pill late">En retard</span> ':'')+(t.source==="demande"?'<span class="pill dem">Issue d\'une demande</span>':'')+'</span></div>';
-  h+='<dl class="kv"><dt>Dates</dt><dd>'+esc(fmt(t.start))+' → '+esc(fmt(t.end))+'</dd><dt>Responsable</dt><dd>'+esc(OWNERS[t.owner]||t.owner)+'</dd><dt>Mission du contrat</dt><dd>'+esc(MISSIONS[t.mission]||"")+'</dd>'+(t.deliverable?'<dt>Livrable</dt><dd>'+esc(t.deliverable)+'</dd>':'')+'</dl>';
+  h+='<dl class="kv"><dt>Dates</dt><dd>'+esc(fmt(t.start))+' → '+esc(fmt(t.end))+'</dd><dt>Responsable</dt><dd>'+esc(OWNERS[t.owner]||t.owner)+'</dd><dt>Responsabilité</dt><dd>'+esc(responsibilityName(t.mission))+'</dd>'+(t.deliverable?'<dt>Livrable</dt><dd>'+esc(t.deliverable)+'</dd>':'')+'</dl>';
   h+='<div class="seg" id="stSeg" role="group" aria-label="État">';
   Object.keys(STATUS).forEach(function(k){h+='<button type="button" data-st="'+k+'" aria-pressed="'+(k===st)+'"'+(canWrite?'':' disabled')+'>'+esc(STATUS[k])+'</button>'});
   h+='</div><div class="field" style="margin-top:10px"><label for="dNote">Note (ce qui a été fait, ce qui bloque)</label><textarea id="dNote" maxlength="800"'+(canWrite?'':' disabled')+'>'+esc(p.note||"")+'</textarea></div>';
@@ -340,14 +376,14 @@ function renderDetail(){
 function weekHTML(){
   var ws=addDays(W0,7*weekSel),we=addDays(ws,6),s=iso(ws),e=iso(we);
   $("weekTitle").textContent="Semaine "+(weekSel+1)+" · du "+fmt(s)+" au "+fmt(e)+(weekSel===curW?" (en cours)":"");
-  var h="",late=sortedPlan().filter(isLate);
+  var h="",late=filteredPlan().filter(isLate);
   if(late.length&&weekSel===curW){h+='<div class="note"><b>En retard :</b> '+late.map(function(t){return esc(t.title)+' (échéance '+esc(fmt(t.end))+')'}).join(" · ")+'</div>'}
-  var items=sortedPlan().filter(function(t){return t.start<=e&&t.end>=s});
+  var items=filteredPlan().filter(function(t){return t.start<=e&&t.end>=s});
   if(!items.length)return h+'<div class="empty">Aucune tâche prévue cette semaine.</div>';
   items.forEach(function(t){
     var st=stOf(t.id),due=t.end>=s&&t.end<=e;
     h+='<div class="card'+(isLate(t)?" late":"")+'"><div class="row"><b>'+esc(t.title)+'</b><span><span class="pill '+st+'">'+esc(STATUS[st])+'</span>'+(due?' <span class="pill dem">Échéance '+esc(fmt(t.end))+'</span>':'')+'</span></div>';
-    h+='<div class="muted small">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(MISSIONS[t.mission]||"")+' · '+esc(fmt(t.start))+' → '+esc(fmt(t.end))+(t.deliverable?' · Livrable : '+esc(t.deliverable):'')+'</div>';
+    h+='<div class="muted small">'+esc(OWNERS[t.owner]||t.owner)+' · '+esc(responsibilityName(t.mission))+' · '+esc(fmt(t.start))+' → '+esc(fmt(t.end))+(t.deliverable?' · Livrable : '+esc(t.deliverable):'')+'</div>';
     if(progress[t.id]&&progress[t.id].note)h+='<div class="small">'+esc(progress[t.id].note)+'</div>';
     h+='<div class="seg">';Object.keys(STATUS).forEach(function(k){h+='<button type="button" data-quick="'+esc(t.id)+'" data-st="'+k+'" aria-pressed="'+(k===st)+'"'+(canWrite?'':' disabled')+'>'+esc(STATUS[k])+'</button>'});
     h+='<button type="button" data-open="'+esc(t.id)+'">Détail</button></div></div>';
@@ -358,12 +394,14 @@ function renderWeek(){$("weekBody").innerHTML=weekHTML()}
 
 function renderReq(){
   var el=$("reqList");
-  if(!requests.length){el.innerHTML='<div class="empty panel">Aucune demande pour l\'instant.</div>';return}
-  var list=requests.slice().sort(function(a,b){var da=decisions[a.id]?1:0,db2=decisions[b.id]?1:0;return (da-db2)||(b.at-a.at)});
+  var visibleRequests=filteredRequests();
+  if(!visibleRequests.length){el.innerHTML='<div class="empty panel">Aucune demande pour l\'instant.</div>';return}
+  var list=visibleRequests.slice().sort(function(a,b){var da=decisions[a.id]?1:0,db2=decisions[b.id]?1:0;return (da-db2)||(b.at-a.at)});
   el.innerHTML=list.map(function(r){
     var d=decisions[r.id],stt=d?d.status:"pending";
     var h='<div class="card"><div class="row"><b>'+esc(r.title)+'</b><span class="pill '+(stt==="accepted"?"done":stt==="declined"?"blocked":stt==="deferred"?"dem":"doing")+'">'+esc(RSTAT[stt])+'</span></div>';
     h+='<div class="muted small">De '+esc(r.who)+' · reçue le '+esc(fmtLong(r.at))+(r.needBy?' · souhaitée pour le '+esc(fmt(r.needBy)):'')+(r.hours?' · '+esc(r.hours)+' h estimées':'')+'</div>';
+    h+='<div class="muted small">Responsabilité : '+esc(responsibilityName(r.mission||5))+'</div>';
     if(r.why)h+='<div>'+esc(r.why)+'</div>';
     if(d){h+='<div class="note"><b>Décision de '+esc(nameOf(d.byId))+'</b>'+(d.note?' : '+esc(d.note):'')+(d.newDate?' · réexamen le '+esc(fmt(d.newDate)):'')+'</div>'}
     if(isChef)h+='<div><button class="btn'+(d?'':' pri')+'" data-decide="'+esc(r.id)+'">'+(d?'Revoir la décision':'Décider')+'</button></div>';
@@ -374,33 +412,6 @@ function renderLog(){
   var el=$("logList");
   el.innerHTML=logs.length?logs.map(function(l){return '<div><time>'+esc(fmtLong(l.at))+'</time><span><b>'+esc(nameOf(l.uid))+'</b> '+esc(l.text)+'</span></div>'}).join(""):'<div class="muted" style="padding:8px 0">Aucun changement enregistré.</div>';
 }
-
-function renderInvitations(){
-  var el=$("inviteList");if(!el)return;
-  el.innerHTML=inviteRecords.length?inviteRecords.map(function(r){
-    return '<div class="card"><span><b>'+esc(r.displayName||r.email)+'</b> · '+esc(r.email)+'</span>'+
-      ' <span class="muted">'+(r.active?'Autorisé':'Révoqué')+'</span> '+
-      '<button type="button" class="btn" data-invite-toggle="'+esc(r.email)+'">'+
-        (r.active?'Révoquer':'Réactiver')+'</button></div>';
-  }).join(""):'<p class="muted">Aucun participant encore inscrit. Invitez Pax et Laetitia avant de publier les règles renforcées.</p>';
-}
-function saveInvitation(ev){
-  ev.preventDefault();if(!isChef)return;
-  var email=$("inviteEmail").value.trim().toLowerCase(),name=$("inviteName").value.trim();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email===OWNER_EMAIL)return;
-  mark(db.doc("invitations/"+email).set({email:email,displayName:name,role:"participant",active:true,at:Date.now()}))
-    .then(function(){$("inviteForm").reset()}).catch(function(){});
-}
-function toggleInvitation(email){
-  if(!isChef)return;
-  var r=inviteRecords.find(function(x){return x.email===email});if(!r)return;
-  if(r.active&&!confirm("Révoquer immédiatement l'accès de "+(r.displayName||email)+" ?"))return;
-  mark(db.doc("invitations/"+email).set({email:email,displayName:r.displayName||"",role:"participant",active:!r.active,at:Date.now()})).catch(function(){});
-}
-$("inviteForm").addEventListener("submit",saveInvitation);
-$("inviteList").addEventListener("click",function(ev){
-  var btn=ev.target.closest("button[data-invite-toggle]");if(btn)toggleInvitation(btn.dataset.inviteToggle);
-});
 
 /* ---------- écritures ---------- */
 function mark(pr){return pr.catch(function(e){showErr(e);throw e})}
@@ -420,7 +431,7 @@ function openTask(id){
   $("taskDlgTitle").textContent=t?"Modifier la tâche":"Ajouter une tâche";
   var s0=TODAY<START?START:(TODAY>END?END:TODAY);
   $("tkTitle").value=t?t.title:"";$("tkStart").value=t?t.start:s0;$("tkEnd").value=t?t.end:iso(addDays(pd(s0),6));
-  $("tkMission").value=String(t?t.mission:5);$("tkPhase").value=String(t?t.phase:phaseOf(s0));$("tkOwner").value=t?t.owner:"JFO";$("tkDeliv").value=t?(t.deliverable||""):"";
+  $("tkMission").value=String(t?t.mission:(responsibilityFilter!=="all"?responsibilityFilter:5));$("tkPhase").value=String(t?t.phase:phaseOf(s0));$("tkOwner").value=t?t.owner:"JFO";$("tkDeliv").value=t?(t.deliverable||""):"";
   $("tkDelete").hidden=!t;$("tkDelete").textContent="Supprimer";$("tkDelete").dataset.arm="";$("tkErr").hidden=true;
   $("dlgTask").showModal();
 }
@@ -429,7 +440,7 @@ function saveTask(ev){
   var title=$("tkTitle").value.trim(),s=$("tkStart").value,e=$("tkEnd").value;
   if(!title||!s||!e){err.textContent="Intitulé et dates sont obligatoires.";err.hidden=false;return}
   if(e<s){err.textContent="La fin ne peut pas précéder le début.";err.hidden=false;return}
-  var data={title:title,start:s,end:e,mission:+$("tkMission").value,phase:+$("tkPhase").value,owner:$("tkOwner").value,deliverable:$("tkDeliv").value.trim()};
+  var data={title:title,start:s,end:e,mission:$("tkMission").value,phase:+$("tkPhase").value,owner:$("tkOwner").value,deliverable:$("tkDeliv").value.trim()};
   var isNew=editId==="new",ref=isNew?db.collection("plan").doc():db.doc("plan/"+editId);
   var old=isNew?{}:(plan.filter(function(x){return x.id===editId})[0]||{});
   data.source=old.source||"contrat";if(old.requestId)data.requestId=old.requestId;data.order=old.order||0;
@@ -445,9 +456,9 @@ function deleteTask(){
 function submitRequest(ev){
   ev.preventDefault();if(!db||!canWrite)return;
   var who=$("rqWho").value.trim(),title=$("rqTitle").value.trim();if(!who||!title)return;
-  var r={who:who,title:title,why:$("rqWhy").value.trim(),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
+  var r={who:who,title:title,mission:$("rqMission").value,why:$("rqWhy").value.trim(),needBy:$("rqDate").value||"",hours:$("rqHours").value?+$("rqHours").value:0,byId:me.id||"",at:Date.now()};
   $("rqSend").disabled=true;
-  mark(db.collection("requests").add(r)).then(function(){$("rqForm").reset();$("rqMsg").textContent="Demande envoyée. Elle attend la décision du Chef de Programme.";return addLog("a soumis la demande « "+title+" » (de "+who+")")}).catch(function(){}).then(function(){$("rqSend").disabled=false});
+  mark(db.collection("requests").add(r)).then(function(){$("rqForm").reset();$("rqMission").value=responsibilityFilter==="all"?"5":responsibilityFilter;$("rqMsg").textContent="Demande envoyée. Elle attend la décision du Chef de Programme.";return addLog("a soumis la demande « "+title+" » (de "+who+")")}).catch(function(){}).then(function(){$("rqSend").disabled=false});
 }
 function openDecide(id){
   if(!isChef)return;
@@ -455,7 +466,7 @@ function openDecide(id){
   var d=decisions[id];decChoice=d?d.status:"accepted";
   $("decSummary").innerHTML='<b>'+esc(r.title)+'</b><br>De '+esc(r.who)+(r.why?' · '+esc(r.why):'');
   var s0=r.needBy&&r.needBy>=START?r.needBy:(TODAY<START?START:TODAY);
-  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value="5";$("dcOwner").value="JFO";$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
+  $("dcTitle").value=r.title;$("dcStart").value=s0;$("dcEnd").value=iso(addDays(pd(s0),6));$("dcMission").value=String(r.mission||(responsibilityFilter!=="all"?responsibilityFilter:"5"));$("dcOwner").value="JFO";$("dcNewDate").value=d&&d.newDate||"";$("dcNote").value=d&&d.note||"";
   $("dcErr").hidden=true;syncDecide();$("dlgDecide").showModal();
 }
 function syncDecide(){
@@ -474,9 +485,20 @@ function saveDecision(ev){
     if(!title||!s||!e||e<s){err.textContent="Donnez un intitulé et des dates valides (la fin ne précède pas le début).";err.hidden=false;return}
     var tid=prev&&prev.taskId;var ref=tid?db.doc("plan/"+tid):db.collection("plan").doc();
     dec.taskId=ref.id;
-    p=mark(ref.set({title:title,start:s,end:e,mission:+$("dcMission").value,phase:phaseOf(s),owner:$("dcOwner").value,deliverable:"",source:"demande",requestId:r.id,order:0}));
+    p=mark(ref.set({title:title,start:s,end:e,mission:$("dcMission").value,phase:phaseOf(s),owner:$("dcOwner").value,deliverable:"",source:"demande",requestId:r.id,order:0}));
   }
   p.then(function(){return mark(db.doc("decisions/"+r.id).set(dec))}).then(function(){$("dlgDecide").close();return addLog("a "+(decChoice==="accepted"?"accepté":decChoice==="deferred"?"reporté":"refusé")+" la demande « "+r.title+" »")}).catch(function(){});
+}
+
+function saveResponsibility(ev){
+  ev.preventDefault();if(!isChef)return;
+  var name=$("responsibilityName").value.trim(),description=$("responsibilityDescription").value.trim(),err=$("responsibilityErr");err.hidden=true;
+  if(!name){err.textContent="Indiquez le nom de la responsabilité.";err.hidden=false;return}
+  if(Object.values(responsibilityNames()).some(function(x){return x.toLowerCase()===name.toLowerCase()})){err.textContent="Cette responsabilité existe déjà.";err.hidden=false;return}
+  $("responsibilitySave").disabled=true;
+  mark(db.collection("responsibilities").add({name:name,description:description,createdAt:Date.now(),createdByUid:me.id})).then(function(doc){
+    responsibilityFilter=doc.id;refreshResponsibilityControls();schedule();$("dlgResponsibility").close();$("responsibilityForm").reset();return addLog("a créé la responsabilité « "+name+" »");
+  }).catch(function(){err.textContent="La création a échoué. Vérifiez les autorisations Firestore.";err.hidden=false}).then(function(){$("responsibilitySave").disabled=false});
 }
 
 /* ---------- interactions ---------- */
@@ -501,6 +523,10 @@ $("detail").addEventListener("click",function(ev){
   }
 });
 $("addTask").addEventListener("click",function(){openTask("new")});
+$("responsibilityFilter").addEventListener("change",function(){responsibilityFilter=this.value;if(sel&&!plan.some(function(t){return t.id===sel&&matchesResponsibility(t)}))sel=null;detailKey="";if(responsibilityFilter!=="all")$("rqMission").value=responsibilityFilter;schedule()});
+$("addResponsibility").addEventListener("click",function(){if(!isChef)return;$("responsibilityErr").hidden=true;$("dlgResponsibility").showModal()});
+$("responsibilityCancel").addEventListener("click",function(){$("dlgResponsibility").close()});
+$("responsibilityForm").addEventListener("submit",saveResponsibility);
 $("taskForm").addEventListener("submit",saveTask);$("tkCancel").addEventListener("click",function(){$("dlgTask").close()});$("tkDelete").addEventListener("click",deleteTask);
 $("decForm").addEventListener("submit",saveDecision);$("dcCancel").addEventListener("click",function(){$("dlgDecide").close()});
 $("decChoice").addEventListener("click",function(ev){var b=ev.target.closest("button[data-d]");if(!b)return;decChoice=b.dataset.d;syncDecide()});
@@ -528,40 +554,25 @@ function start(){
   var timer=setTimeout(function(){$("loadNote").hidden=false},10000),got=0;
   function first(){if(!got){got=1;clearTimeout(timer);$("loadNote").hidden=true}}
   function ok(s){first()}
+  db.collection("responsibilities").onSnapshot(function(s){responsibilityRecords=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});refreshResponsibilityControls();schedule()},showErr);
   db.collection("plan").onSnapshot(function(s){plan=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});ok();schedule()},showErr);
   db.collection("progress").onSnapshot(function(s){progress={};s.docs.forEach(function(d){progress[d.id]=d.data()});ok();loadNames();schedule()},showErr);
 }
 renderAll();
 $("loginBtn").addEventListener("click",function(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){showErr(e)})});
 $("logoutBtn").addEventListener("click",function(){auth.signOut().catch(showErr)});
-auth.onAuthStateChanged(async function(account){
-  var version=++sessionVersion;
+auth.onAuthStateChanged(function(account){
   me=account?{id:account.uid,name:account.displayName||account.email||""}:{id:null,name:""};
   var email=account&&account.email?account.email.toLowerCase():"";
   isChef=!!(account&&account.emailVerified&&email===OWNER_EMAIL);
-  canWrite=isChef;
-  if(account&&!isChef&&account.emailVerified){
-    try{
-      var invite=await db.doc("invitations/"+email).get();
-      if(version!==sessionVersion)return;
-      canWrite=invite.exists&&invite.data().active===true&&invite.data().role==="participant";
-    }catch(e){if(version!==sessionVersion)return;showErr(e);}
-  }
-  if(version!==sessionVersion)return;
-  $("roleChip").textContent=isChef?"Chef de Programme":canWrite?"Participant autorisé":account?"Compte en attente d'autorisation":"Lecture publique";
+  canWrite=!!account;
+  $("roleChip").textContent=isChef?"Chef de Programme":canWrite?"Participant connecté":"Lecture publique";
   $("roleChip").className="chip"+(isChef?" role":"");
   $("loginBtn").hidden=!!account;$("logoutBtn").hidden=!account;
-  $("addTask").hidden=!isChef;
+  $("addTask").hidden=!isChef;$("addResponsibility").hidden=!isChef;
   $("rqSend").disabled=!canWrite;
-  $("rqMsg").textContent=canWrite?"":account?"Demandez au Chef de Programme de vous autoriser.":"Connectez-vous avec Google pour faire une demande.";
+  $("rqMsg").textContent=canWrite?"":"Connectez-vous avec Google pour faire une demande.";
   if(canWrite&&!isChef&&!$("rqWho").value)$("rqWho").value=account.displayName||"";
-  $("invitePanel").hidden=!isChef;
-  if(inviteListener){inviteListener();inviteListener=null;}
-  inviteRecords=[];
-  if(isChef)inviteListener=db.collection("invitations").onSnapshot(function(snapshot){
-    inviteRecords=snapshot.docs.map(function(d){return d.data()});
-    renderInvitations();
-  },showErr);
   startPrivate();detailKey="";schedule();
 },showErr);
 start();
