@@ -1,28 +1,27 @@
 # Calendrier de travail JFO
 
-Calendrier public en consultation, avec administration réservée au compte Google **ygaltasy@gmail.com**.
+Calendrier public en consultation, hébergé par GitHub Pages :
+https://ygaltasy-design.github.io/calendrier-jfo/
 
-## Hébergement
+## Organisation des calendriers
 
-Le fichier `index.html` est une page statique compatible avec GitHub Pages. Dans GitHub : **Settings → Pages → Deploy from a branch → main / (root)**. URL prévue : `https://ygaltasy-design.github.io/calendrier-jfo/`.
+- **Toutes les responsabilités · Vue générale** : affiche tous les travaux planifiés et leur avancement global.
+- **Une responsabilité** : filtre les tâches, les indicateurs, la semaine et les demandes liées à ce domaine.
+- Les six responsabilités initiales du contrat sont conservées.
+- Le Chef de Programme peut ajouter une responsabilité en cliquant sur **Nouvelle responsabilité**. Elle apparaît ensuite dans le menu des calendriers.
 
-## Configuration requise dans Firebase
+La nouvelle responsabilité est enregistrée comme un document de type `responsibility` **dans la collection `plan` déjà utilisée par le calendrier**. L'affichage distingue ces documents des tâches. Aucune nouvelle collection, clé, invitation ou modification des règles de sécurité n'est nécessaire.
 
-1. Dans Firebase Authentication → Sign-in method, activer **Google**.
-2. Dans Authentication → Settings → Authorized domains, ajouter `ygaltasy-design.github.io` (si pas déjà présent).
-3. Dans Firestore → Rules, remplacer les anciennes règles (fournies par Ygal) par le contenu du fichier complet `firestore.rules`, puis cliquer sur **Publier**. Cette version conserve l'accès antérieur aux autres collections, mais exclut explicitement `jfo_calendar` de la règle générale. Si les règles en production ont changé entre-temps, comparer d'abord les deux versions.
-4. Tester : visiteur anonyme peut consulter `/jfo_calendar/v1/plan`; compte Google connecté peut soumettre une demande ; seul `ygaltasy@gmail.com` peut créer et modifier les tâches ou prendre une décision.
+## Accès et demandes
 
-Le projet Firebase ciblé est `gestionpax-d9f5d`. La configuration du SDK Web est publique par conception et ne contient **aucune** clé privée d'administration.
+Le calendrier reste lisible publiquement, sans connexion. Pax, Laetitia ou toute autre personne disposant d'un compte Google peut se connecter, soumettre une demande et signaler l'avancement d'une tâche.
 
-## Structure Firestore
+Le Chef de Programme (`ygaltasy@gmail.com`) conserve seul les droits pour accepter/refuser une demande, ajouter ou modifier une tâche et créer une nouvelle responsabilité.
 
-- `jfo_calendar/v1/plan`: tâches du programme, visibles publiquement.
-- `jfo_calendar/v1/progress`: avancement, visible publiquement et modifiable par les membres connectés.
-- `jfo_calendar/v1/requests`: demandes, visibles par les membres connectés.
-- `jfo_calendar/v1/decisions`: décisions réservées au Chef de Programme.
-- `jfo_calendar/v1/log`: journal consultable par les membres connectés.
+La catégorie choisie pour une demande est transportée dans le champ `why` déjà existant sous une notation discrète `[RESP=identifiant]`, retirée de l'affichage public du motif. Les anciennes demandes, qui n'ont pas de catégorie, restent disponibles dans la vue générale. La validation d'une demande crée une tâche dans la responsabilité choisie.
 
-**Attention :** les données précédemment enregistrées dans l'environnement Claude ne migrent pas automatiquement vers Firestore. Export ou ressaisie nécessaire pour les conserver.
+## Publication
 
-**Attention :** tant que les nouvelles règles Firestore ne sont pas publiées, les anciennes règles autorisent toujours n'importe quel utilisateur authentifié à modifier les documents du calendrier. Le masquage des boutons seul ne protège pas les données.
+Ce dépôt utilise déjà `index.html` et GitHub Pages sur `main`. Fusionner la branche de mise à jour dans `main` suffit à publier les nouvelles commandes. Aucun déploiement complémentaire de règles Firebase n'est prévu par cette modification.
+
+Les données existantes sont conservées. Il n'y a ni migration destructive ni purge.
