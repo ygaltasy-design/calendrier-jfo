@@ -1,27 +1,32 @@
-# Calendrier de travail JFO
+# Calendrier de travail JFO — calendriers par rôle
 
-Calendrier public en consultation, hébergé par GitHub Pages :
+Calendrier public disponible via GitHub Pages :
 https://ygaltasy-design.github.io/calendrier-jfo/
 
-## Organisation des calendriers
+## Calendriers par rôle
 
-- **Toutes les responsabilités · Vue générale** : affiche tous les travaux planifiés et leur avancement global.
-- **Une responsabilité** : filtre les tâches, les indicateurs, la semaine et les demandes liées à ce domaine.
-- Les six responsabilités initiales du contrat sont conservées.
-- Le Chef de Programme peut ajouter une responsabilité en cliquant sur **Nouvelle responsabilité**. Elle apparaît ensuite dans le menu des calendriers.
+En haut de la page, le sélecteur **Calendrier par rôle** affiche :
 
-La nouvelle responsabilité est enregistrée comme un document de type `responsibility` **dans la collection `plan` déjà utilisée par le calendrier**. L'affichage distingue ces documents des tâches. Aucune nouvelle collection, clé, invitation ou modification des règles de sécurité n'est nécessaire.
+- **Tous les rôles · Vue générale** : l’ensemble des tâches, échéances et indicateurs ;
+- **JFO** (Junior Finance Officer), **Chef de Programme**, **Admin Officer**, **HOP** ;
+- les autres rôles ajoutés ultérieurement par le Chef de Programme.
+
+La sélection filtre le diagramme de Gantt, les statistiques, la vue hebdomadaire et les demandes attribuées au rôle. Les anciennes tâches `BOTH` (« JFO et Chef ») restent visibles dans les vues JFO **et** Chef de Programme, sans migration ni suppression.
+
+Le Chef dispose des boutons **Ajouter un rôle** et **Ajouter une mission**. Le rôle désigne le responsable de la tâche ; la mission désigne le domaine du contrat (six missions initiales, extensibles).
+
+## Ajout d’un rôle ou d’une mission
+
+Les nouvelles fiches sont créées dans la collection **`plan` déjà existante**, avec `recordType: "responsibility"` pour un rôle et `recordType: "mission"` pour une mission. Ces fiches sont exclues des tâches affichées ; elles alimentent seulement les menus déroulants. Aucune nouvelle collection ni modification de règle Firebase n’est nécessaire.
 
 ## Accès et demandes
 
-Le calendrier reste lisible publiquement, sans connexion. Pax, Laetitia ou toute autre personne disposant d'un compte Google peut se connecter, soumettre une demande et signaler l'avancement d'une tâche.
+- Consultation du calendrier : **publique**.
+- Demande et mise à jour d’avancement : tout utilisateur connecté avec Google, dont Pax et Laetitia.
+- Modification du plan, décision sur une demande, création de rôle ou de mission : **Chef de Programme seul** (`ygaltasy@gmail.com`).
 
-Le Chef de Programme (`ygaltasy@gmail.com`) conserve seul les droits pour accepter/refuser une demande, ajouter ou modifier une tâche et créer une nouvelle responsabilité.
-
-La catégorie choisie pour une demande est transportée dans le champ `why` déjà existant sous une notation discrète `[RESP=identifiant]`, retirée de l'affichage public du motif. Les anciennes demandes, qui n'ont pas de catégorie, restent disponibles dans la vue générale. La validation d'une demande crée une tâche dans la responsabilité choisie.
+Les demandes sont associées à un rôle dans le champ `why` existant, au moyen d’un marqueur `[ROLE=identifiant]` non affiché dans l’interface. Les demandes anciennes sans rôle restent consultables dans la vue générale. Les tâches gardent les champs existants `owner` (rôle responsable) et `mission` (domaine).
 
 ## Publication
 
-Ce dépôt utilise déjà `index.html` et GitHub Pages sur `main`. Fusionner la branche de mise à jour dans `main` suffit à publier les nouvelles commandes. Aucun déploiement complémentaire de règles Firebase n'est prévu par cette modification.
-
-Les données existantes sont conservées. Il n'y a ni migration destructive ni purge.
+Site statique `index.html` hébergé par GitHub Pages sur `main`. Une mise à jour GitHub suffit. Cette modification ne crée aucun accès nominatif, ne modifie pas les règles et ne purge aucune donnée existante.
