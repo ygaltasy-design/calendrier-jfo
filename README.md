@@ -1,42 +1,27 @@
-# Calendrier de travail JFO — responsabilités
+# Calendrier de travail JFO
 
-Calendrier public du Chef de Programme JFO. Les données de planification sont visibles sans compte Google. Les membres de l’équipe, dont Pax et Laetitia, peuvent se connecter avec **leur propre compte Google** pour soumettre une demande et signaler l’avancement des tâches. Aucune liste nominative d’adresses Google n’est requise.
+Calendrier public en consultation, hébergé par GitHub Pages :
+https://ygaltasy-design.github.io/calendrier-jfo/
 
-## Accès et décisions
+## Organisation des calendriers
 
-- **Visiteur non connecté** : voit le calendrier, les échéances et l’avancement.
-- **Personne connectée à Google** : soumet une demande dans la responsabilité concernée ; met à jour l’état/l’avancement d’une tâche ; lit les décisions.
-- **Chef de Programme** (`ygaltasy@gmail.com`) : seul habilité à ajouter/modifier/supprimer les tâches, accepter/reporter/refuser les demandes et **créer une responsabilité**.
-- Une demande acceptée est transformée en tâche du calendrier associé après décision du Chef. Les participants ne peuvent pas s’octroyer d’autorisations.
-- Ne renseignez pas de secrets ni de données personnelles sensibles dans les champs publics de tâches et de notes.
+- **Toutes les responsabilités · Vue générale** : affiche tous les travaux planifiés et leur avancement global.
+- **Une responsabilité** : filtre les tâches, les indicateurs, la semaine et les demandes liées à ce domaine.
+- Les six responsabilités initiales du contrat sont conservées.
+- Le Chef de Programme peut ajouter une responsabilité en cliquant sur **Nouvelle responsabilité**. Elle apparaît ensuite dans le menu des calendriers.
 
-## Calendriers de responsabilités
+La nouvelle responsabilité est enregistrée comme un document de type `responsibility` **dans la collection `plan` déjà utilisée par le calendrier**. L'affichage distingue ces documents des tâches. Aucune nouvelle collection, clé, invitation ou modification des règles de sécurité n'est nécessaire.
 
-Le menu « Calendrier par responsabilité », affiché au-dessus des onglets, propose :
+## Accès et demandes
 
-1. **Toutes les responsabilités · Vue générale** : toutes les tâches, avec progression globale.
-2. **Une responsabilité précise** : tâches, indicateurs et vue hebdomadaire correspondant à cette responsabilité.
+Le calendrier reste lisible publiquement, sans connexion. Pax, Laetitia ou toute autre personne disposant d'un compte Google peut se connecter, soumettre une demande et signaler l'avancement d'une tâche.
 
-Les six missions du contrat JFO sont proposées par défaut. Le Chef peut cliquer sur **Nouvelle responsabilité**, saisir le nom et éventuellement une description, puis créer un calendrier supplémentaire. Les nouveaux calendriers sont stockés dans `jfo_calendar/v1/responsibilities` ; les tâches sont rattachées via leur champ `mission`. Les demandes peuvent également porter une responsabilité. Les anciennes tâches sont compatibles : leurs identifiants de mission numériques restent lisibles.
+Le Chef de Programme (`ygaltasy@gmail.com`) conserve seul les droits pour accepter/refuser une demande, ajouter ou modifier une tâche et créer une nouvelle responsabilité.
 
-Le **Journal** reste global pour conserver la traçabilité. Les demandes anciennes sans catégorie sont accessibles dans la vue générale. La nouvelle responsabilité est publique en lecture mais créée exclusivement par le Chef.
+La catégorie choisie pour une demande est transportée dans le champ `why` déjà existant sous une notation discrète `[RESP=identifiant]`, retirée de l'affichage public du motif. Les anciennes demandes, qui n'ont pas de catégorie, restent disponibles dans la vue générale. La validation d'une demande crée une tâche dans la responsabilité choisie.
 
-## Hébergement
+## Publication
 
-Le fichier `index.html` est une page statique compatible avec GitHub Pages :
+Ce dépôt utilise déjà `index.html` et GitHub Pages sur `main`. Fusionner la branche de mise à jour dans `main` suffit à publier les nouvelles commandes. Aucun déploiement complémentaire de règles Firebase n'est prévu par cette modification.
 
-- GitHub → Settings → Pages → Deploy from a branch → `main` → `/ (root)`
-- URL : https://ygaltasy-design.github.io/calendrier-jfo/
-
-## Mise en service sûre
-
-1. Comparer les règles Firestore **déjà déployées** dans Firebase (projet `gestionpax-d9f5d`) avec le fichier `firestore.rules` de cette branche. Les règles déployées peuvent être différentes de celles de GitHub.
-2. Déployer les règles mises à jour : elles rétablissent les autorisations générales de la version `main`, ajoutent la collection des responsabilités publiques et autorisent le champ `mission` sur les demandes.
-3. Tester en navigation privée la consultation sans connexion, puis une demande avec un compte Google non propriétaire et l’ajout d’une responsabilité depuis le compte du Chef.
-4. **Après** validation, fusionner la PR et publier sur GitHub Pages.
-
-Aucune invitation Firebase nominative n’est nécessaire. Les changements sur cette branche ne sont pas encore publiés sur `main` ni appliqués à Firebase.
-
-## Sécurité / limites
-
-La consultation est publique, mais la soumission des demandes et les mises à jour exigent un compte Google authentifié (pour limiter l’usurpation anonyme). Les décisions et l’administration des calendriers restent réservées au Chef. Aucune migration destructive ni purge n’est prévue. Les règles doivent être contrôlées et testées avant publication en production.
+Les données existantes sont conservées. Il n'y a ni migration destructive ni purge.
