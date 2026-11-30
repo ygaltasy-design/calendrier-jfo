@@ -1,47 +1,42 @@
-# Calendrier de travail JFO
+# Calendrier de travail JFO — responsabilités
 
-Calendrier public en consultation. Le compte Google **ygaltasy@gmail.com** reste seul Chef de Programme. Les autres participants (dont Pax et Laetitia) soumettent des demandes et mettent à jour l'avancement, sans droit de modifier le plan ni d'approuver.
+Calendrier public du Chef de Programme JFO. Les données de planification sont visibles sans compte Google. Les membres de l’équipe, dont Pax et Laetitia, peuvent se connecter avec **leur propre compte Google** pour soumettre une demande et signaler l’avancement des tâches. Aucune liste nominative d’adresses Google n’est requise.
+
+## Accès et décisions
+
+- **Visiteur non connecté** : voit le calendrier, les échéances et l’avancement.
+- **Personne connectée à Google** : soumet une demande dans la responsabilité concernée ; met à jour l’état/l’avancement d’une tâche ; lit les décisions.
+- **Chef de Programme** (`ygaltasy@gmail.com`) : seul habilité à ajouter/modifier/supprimer les tâches, accepter/reporter/refuser les demandes et **créer une responsabilité**.
+- Une demande acceptée est transformée en tâche du calendrier associé après décision du Chef. Les participants ne peuvent pas s’octroyer d’autorisations.
+- Ne renseignez pas de secrets ni de données personnelles sensibles dans les champs publics de tâches et de notes.
+
+## Calendriers de responsabilités
+
+Le menu « Calendrier par responsabilité », affiché au-dessus des onglets, propose :
+
+1. **Toutes les responsabilités · Vue générale** : toutes les tâches, avec progression globale.
+2. **Une responsabilité précise** : tâches, indicateurs et vue hebdomadaire correspondant à cette responsabilité.
+
+Les six missions du contrat JFO sont proposées par défaut. Le Chef peut cliquer sur **Nouvelle responsabilité**, saisir le nom et éventuellement une description, puis créer un calendrier supplémentaire. Les nouveaux calendriers sont stockés dans `jfo_calendar/v1/responsibilities` ; les tâches sont rattachées via leur champ `mission`. Les demandes peuvent également porter une responsabilité. Les anciennes tâches sont compatibles : leurs identifiants de mission numériques restent lisibles.
+
+Le **Journal** reste global pour conserver la traçabilité. Les demandes anciennes sans catégorie sont accessibles dans la vue générale. La nouvelle responsabilité est publique en lecture mais créée exclusivement par le Chef.
 
 ## Hébergement
 
-Le fichier `index.html` est une page statique compatible avec GitHub Pages. Dans GitHub : **Settings → Pages → Deploy from a branch → main / (root)**. URL prévue : `https://ygaltasy-design.github.io/calendrier-jfo/`.
+Le fichier `index.html` est une page statique compatible avec GitHub Pages :
 
-## Configuration requise dans Firebase
+- GitHub → Settings → Pages → Deploy from a branch → `main` → `/ (root)`
+- URL : https://ygaltasy-design.github.io/calendrier-jfo/
 
-1. Dans Firebase Authentication → Sign-in method, activer **Google**.
-2. Dans Authentication → Settings → Authorized domains, ajouter `ygaltasy-design.github.io` (si pas déjà présent).
-3. Dans Firestore → Rules, remplacer les anciennes règles (fournies par Ygal) par le contenu du fichier complet `firestore.rules`, puis cliquer sur **Publier**. Cette version conserve l'accès antérieur aux autres collections, mais exclut explicitement `jfo_calendar` de la règle générale. Si les règles en production ont changé entre-temps, comparer d'abord les deux versions.
-4. Tester : visiteur anonyme peut consulter `/jfo_calendar/v1/plan`; participant **invité** peut soumettre une demande ; seul `ygaltasy@gmail.com` peut créer et modifier les tâches ou prendre une décision.
+## Mise en service sûre
 
-Le projet Firebase ciblé est `gestionpax-d9f5d`. La configuration du SDK Web est publique par conception et ne contient **aucune** clé privée d'administration.
+1. Comparer les règles Firestore **déjà déployées** dans Firebase (projet `gestionpax-d9f5d`) avec le fichier `firestore.rules` de cette branche. Les règles déployées peuvent être différentes de celles de GitHub.
+2. Déployer les règles mises à jour : elles rétablissent les autorisations générales de la version `main`, ajoutent la collection des responsabilités publiques et autorisent le champ `mission` sur les demandes.
+3. Tester en navigation privée la consultation sans connexion, puis une demande avec un compte Google non propriétaire et l’ajout d’une responsabilité depuis le compte du Chef.
+4. **Après** validation, fusionner la PR et publier sur GitHub Pages.
 
-## Structure Firestore
+Aucune invitation Firebase nominative n’est nécessaire. Les changements sur cette branche ne sont pas encore publiés sur `main` ni appliqués à Firebase.
 
-- `jfo_calendar/v1/plan`: tâches du programme, visibles publiquement.
-- `jfo_calendar/v1/progress`: avancement, visible publiquement et modifiable par les membres connectés.
-- `jfo_calendar/v1/requests`: demandes, visibles par les membres connectés.
-- `jfo_calendar/v1/decisions`: décisions réservées au Chef de Programme.
-- `jfo_calendar/v1/log`: journal consultable par les participants invités.
-- `jfo_calendar/v1/invitations`: invitations privées, consultables par le Chef de Programme et individuellement par chaque participant.
+## Sécurité / limites
 
-**Attention :** les données précédemment enregistrées dans l'environnement Claude ne migrent pas automatiquement vers Firestore. Export ou ressaisie nécessaire pour les conserver.
-
-**Attention :** tant que les nouvelles règles Firestore ne sont pas publiées, les anciennes règles autorisent toujours n'importe quel utilisateur authentifié à modifier les documents du calendrier. Le masquage des boutons seul ne protège pas les données.
-
-
-## Ajout de Laetitia — séquence sans interruption pour Pax
-
-Laetitia Manzanza doit pouvoir soumettre des demandes comme Pax ; elle ne peut ni inscrire des tâches approuvées directement au calendrier ni prendre des décisions à la place du Chef de Programme.
-
-**Ne pas publier le fichier de règles sans avoir créé les deux invitations.** Cette branche est une préparation : GitHub Pages et les règles Firebase sont distincts. Le projet Firebase du calendrier est `gestionpax-d9f5d`, pas celui de NDK-OPS.
-
-1. Dans **Firebase Console → Firestore Database → Data** du projet `gestionpax-d9f5d`, créer si nécessaire la structure `jfo_calendar / v1 / invitations`. Les deux documents ont pour ID **l'adresse Google exacte** de chaque personne. Faire cela depuis la console du propriétaire, sans publier les emails dans le dépôt GitHub public.
-2. Pour **Pax Justine Ahon**, créer `jfo_calendar/v1/invitations/{email-de-Pax}` avec : `email` (string) = email exact, `displayName` (string) = `Pax Justine Ahon`, `role` (string) = `participant`, `active` (boolean) = `true`, `at` (number) = horodatage millisecondes.
-3. Pour **Laetitia Manzanza**, créer `jfo_calendar/v1/invitations/{email-de-Laetitia}` avec les mêmes champs, son adresse Google exacte et son nom.
-4. **Comparer** les règles Firestore actuellement publiées avec ce fichier (notamment la règle de compatibilité pour les autres collections), puis publier les nouvelles règles **après** création des invitations.
-5. Tester sur deux sessions : Pax et Laetitia voient « Participant autorisé », peuvent soumettre une demande mais ne voient pas les boutons de décision ou modification des tâches. Tester qu'un autre compte Google ne peut ni lire les demandes ni les soumettre.
-6. Fusionner la branche dans `main` pour publier la nouvelle interface **seulement après** validation des règles et des comptes. Dans l'onglet « Demandes », le Chef peut alors autoriser, réactiver ou révoquer une invitation.
-
-Aucune adresse email de participant n'est codée en dur dans le site public. Une invitation peut être révoquée en plaçant `active=false` ; son historique ne doit pas être effacé.
-
-**Important :** cette version ne se contente pas de masquer des boutons. Les règles Firestore proposées contrôlent les autorisations côté serveur, mais elles doivent être testées et publiées séparément. Le dépôt GitHub ne les déploie pas automatiquement.
+La consultation est publique, mais la soumission des demandes et les mises à jour exigent un compte Google authentifié (pour limiter l’usurpation anonyme). Les décisions et l’administration des calendriers restent réservées au Chef. Aucune migration destructive ni purge n’est prévue. Les règles doivent être contrôlées et testées avant publication en production.
