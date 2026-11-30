@@ -114,7 +114,7 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
   <header class="top">
     <div>
       <h1>Calendrier de travail JFO</h1>
-      <p>Pax Justine Ahon, Financière Junior, avec le Chef de Programme. Période probatoire du 20 octobre 2026 au 19 janvier 2027.</p>
+      <p>Calendrier de travail de l’équipe administrative avec le Chef de Programme. Une demande ne devient une tâche qu’après décision du Chef.</p>
     </div>
     <div class="who" id="who"><span class="chip" id="roleChip">Lecture publique</span><button class="btn" id="loginBtn" type="button">Se connecter avec Google</button><button class="btn" id="logoutBtn" type="button" hidden>Déconnexion</button></div>
   </header>
@@ -184,6 +184,8 @@ dialog::backdrop{background:rgba(10,20,16,.55)}
     </div>
   </section>
 
+  <section id="invitePanel" class="panel" hidden style="margin-top:14px"><h2>Accès des participants · Chef de Programme</h2><p class="muted">Invitez une personne par son adresse Google. Elle pourra suivre les tâches et soumettre des demandes, jamais prendre les décisions à votre place.</p><form id="inviteForm" class="row" style="display:flex;gap:8px;flex-wrap:wrap"><input id="inviteEmail" type="email" required placeholder="Adresse Gmail" aria-label="Adresse Google du participant" style="flex:1;min-width:220px"><input id="inviteName" maxlength="100" placeholder="Nom du participant" aria-label="Nom du participant" style="flex:1;min-width:180px"><button class="btn pri" type="submit">Autoriser</button></form><div id="inviteList" class="list" style="margin-top:12px"></div></section>
+
   <section id="v-log" hidden>
     <h2 style="margin-bottom:10px">Journal des changements</h2>
     <div class="panel"><div class="log" id="logList"></div></div>
@@ -249,6 +251,7 @@ var auth=firebase.auth(),firestore=firebase.firestore();
 var ROOT="jfo_calendar/v1/";
 var database={collection:function(name){return firestore.collection(ROOT+name)},doc:function(path){return firestore.doc(ROOT+path)}};
 var OWNER_EMAIL="ygaltasy@gmail.com";
+var inviteRecords=[],inviteListener=null,sessionVersion=0;
 var START="2026-10-20",END="2027-01-19";
 var MISSIONS={1:"Orienter l'équipe",2:"Appliquer les orientations",3:"Faire appliquer les standards",4:"Standards IFC et secteur",5:"Processus comptable",6:"Suivi et évaluation"};
 var PHASES={0:"Rythme continu",1:"Phase 1 · Prise en main (20 oct. – 16 nov.)",2:"Phase 2 · Conception (17 nov. – 14 déc.)",3:"Phase 3 · Application et adoption (15 déc. – 4 janv.)",4:"Phase 4 · Bilan (5 – 19 janv.)"};
@@ -373,6 +376,33 @@ function renderLog(){
   el.innerHTML=logs.length?logs.map(function(l){return '<div><time>'+esc(fmtLong(l.at))+'</time><span><b>'+esc(nameOf(l.uid))+'</b> '+esc(l.text)+'</span></div>'}).join(""):'<div class="muted" style="padding:8px 0">Aucun changement enregistré.</div>';
 }
 
+function renderInvitations(){
+  var el=$("inviteList");if(!el)return;
+  el.innerHTML=inviteRecords.length?inviteRecords.map(function(r){
+    return '<div class="card"><span><b>'+esc(r.displayName||r.email)+'</b> · '+esc(r.email)+'</span>'+
+      ' <span class="muted">'+(r.active?'Autorisé':'Révoqué')+'</span> '+
+      '<button type="button" class="btn" data-invite-toggle="'+esc(r.email)+'">'+
+        (r.active?'Révoquer':'Réactiver')+'</button></div>';
+  }).join(""):'<p class="muted">Aucun participant encore inscrit. Invitez Pax et Laetitia avant de publier les règles renforcées.</p>';
+}
+function saveInvitation(ev){
+  ev.preventDefault();if(!isChef)return;
+  var email=$("inviteEmail").value.trim().toLowerCase(),name=$("inviteName").value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||email===OWNER_EMAIL)return;
+  mark(db.doc("invitations/"+email).set({email:email,displayName:name,role:"participant",active:true,at:Date.now()}))
+    .then(function(){$("inviteForm").reset()}).catch(function(){});
+}
+function toggleInvitation(email){
+  if(!isChef)return;
+  var r=inviteRecords.find(function(x){return x.email===email});if(!r)return;
+  if(r.active&&!confirm("Révoquer immédiatement l'accès de "+(r.displayName||email)+" ?"))return;
+  mark(db.doc("invitations/"+email).set({email:email,displayName:r.displayName||"",role:"participant",active:!r.active,at:Date.now()})).catch(function(){});
+}
+$("inviteForm").addEventListener("submit",saveInvitation);
+$("inviteList").addEventListener("click",function(ev){
+  var btn=ev.target.closest("button[data-invite-toggle]");if(btn)toggleInvitation(btn.dataset.inviteToggle);
+});
+
 /* ---------- écritures ---------- */
 function mark(pr){return pr.catch(function(e){showErr(e);throw e})}
 function addLog(text){if(!me.id)return Promise.resolve();return db.collection("log").add({at:Date.now(),uid:me.id,text:text}).catch(function(){})}
@@ -490,7 +520,7 @@ var privateListeners=[];
 function stopPrivate(){privateListeners.forEach(function(stop){stop()});privateListeners=[];requests=[];decisions={};logs=[];schedule()}
 function startPrivate(){
   stopPrivate();
-  if(!me.id)return;
+  if(!me.id||!canWrite)return;
   privateListeners.push(db.collection("requests").onSnapshot(function(s){requests=s.docs.map(function(d){var x=d.data();x.id=d.id;return x});schedule()},showErr));
   privateListeners.push(db.collection("decisions").onSnapshot(function(s){decisions={};s.docs.forEach(function(d){decisions[d.id]=d.data()});schedule()},showErr));
   privateListeners.push(db.collection("log").orderBy("at","desc").limit(100).onSnapshot(function(s){logs=s.docs.map(function(d){return d.data()});schedule()},showErr));
@@ -505,16 +535,34 @@ function start(){
 renderAll();
 $("loginBtn").addEventListener("click",function(){auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(function(e){showErr(e)})});
 $("logoutBtn").addEventListener("click",function(){auth.signOut().catch(showErr)});
-auth.onAuthStateChanged(function(account){
+auth.onAuthStateChanged(async function(account){
+  var version=++sessionVersion;
   me=account?{id:account.uid,name:account.displayName||account.email||""}:{id:null,name:""};
-  isChef=!!(account&&account.emailVerified&&account.email&&account.email.toLowerCase()===OWNER_EMAIL);
-  canWrite=!!account;
-  $("roleChip").textContent=isChef?"Chef de Programme":account?"Participant connecté":"Lecture publique";
+  var email=account&&account.email?account.email.toLowerCase():"";
+  isChef=!!(account&&account.emailVerified&&email===OWNER_EMAIL);
+  canWrite=isChef;
+  if(account&&!isChef&&account.emailVerified){
+    try{
+      var invite=await db.doc("invitations/"+email).get();
+      if(version!==sessionVersion)return;
+      canWrite=invite.exists&&invite.data().active===true&&invite.data().role==="participant";
+    }catch(e){if(version!==sessionVersion)return;showErr(e);}
+  }
+  if(version!==sessionVersion)return;
+  $("roleChip").textContent=isChef?"Chef de Programme":canWrite?"Participant autorisé":account?"Compte en attente d'autorisation":"Lecture publique";
   $("roleChip").className="chip"+(isChef?" role":"");
   $("loginBtn").hidden=!!account;$("logoutBtn").hidden=!account;
   $("addTask").hidden=!isChef;
   $("rqSend").disabled=!canWrite;
-  $("rqMsg").textContent=canWrite?"":"Connectez-vous avec Google pour faire une demande.";
+  $("rqMsg").textContent=canWrite?"":account?"Demandez au Chef de Programme de vous autoriser.":"Connectez-vous avec Google pour faire une demande.";
+  if(canWrite&&!isChef&&!$("rqWho").value)$("rqWho").value=account.displayName||"";
+  $("invitePanel").hidden=!isChef;
+  if(inviteListener){inviteListener();inviteListener=null;}
+  inviteRecords=[];
+  if(isChef)inviteListener=db.collection("invitations").onSnapshot(function(snapshot){
+    inviteRecords=snapshot.docs.map(function(d){return d.data()});
+    renderInvitations();
+  },showErr);
   startPrivate();detailKey="";schedule();
 },showErr);
 start();
